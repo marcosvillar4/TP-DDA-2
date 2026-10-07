@@ -15,4 +15,6 @@ public class ItemInventarioCreateDTO {
     private Long depositoId;
 
     private Integer cantidad;
+
+    private Integer stockMinimo;
 }
