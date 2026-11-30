@@ -36,7 +36,7 @@ public class HistorialEstadoPedido {
     private Pedido pedido;
 
     @Enumerated(EnumType.STRING)
-    @Column(name = "estado", nullable = false)
+    @Column(name = "estado", nullable = false, length = 32)
     private EstadoHistoricoPedido estado;
 
     @Column(name = "fecha_hora", nullable = false)

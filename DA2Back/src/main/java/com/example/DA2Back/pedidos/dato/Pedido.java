@@ -54,7 +54,7 @@ public class Pedido {
     private java.time.LocalDateTime fechaCreacion;
 
     @Enumerated(EnumType.STRING)
-    @Column(name = "estado", nullable = false)
+    @Column(name = "estado", nullable = false, length = 32)
     private EstadoPedido estado;
 
     @ManyToOne
