@@ -65,6 +65,9 @@ class SecW02TokenAccesoIntegrationTest {
     @Value("${jwt.secret}")
     private String secret;
 
+    @Value("${jwt.issuer:logired-api}")
+    private String issuer;
+
     private final ObjectMapper objectMapper = new ObjectMapper();
 
     @BeforeEach
@@ -94,9 +97,9 @@ class SecW02TokenAccesoIntegrationTest {
         long iat = payload.get("iat").asLong();
         long exp = payload.get("exp").asLong();
 
-        assertTrue(exp > iat, "SEC-W02: el token debe tener una expiración posterior a su emisión");
+        assertTrue(exp > iat, "SEC-W02: el token debe tener una expiraciÃ³n posterior a su emisiÃ³n");
         assertTrue(exp - iat <= 15 * 60,
-                "SEC-W02: el access token debe vivir como máximo 900 s, pero vive " + (exp - iat) + " s");
+                "SEC-W02: el access token debe vivir como mÃ¡ximo 900 s, pero vive " + (exp - iat) + " s");
     }
 
     @Test
@@ -149,7 +152,7 @@ class SecW02TokenAccesoIntegrationTest {
         String original = loginYObtenerToken();
         String[] partes = original.split("\\.");
 
-        // Se cambia un carácter del medio de la firma (el último puede ser solo relleno de bits).
+        // Se cambia un carÃ¡cter del medio de la firma (el Ãºltimo puede ser solo relleno de bits).
         char[] firma = partes[2].toCharArray();
         int medio = firma.length / 2;
         firma[medio] = firma[medio] == 'A' ? 'B' : 'A';
@@ -179,7 +182,7 @@ class SecW02TokenAccesoIntegrationTest {
         String payload = base64Url("{\"sub\":\"" + EMAIL + "\",\"rol\":\"ROLE_COMERCIO\","
                 + "\"iat\":" + ahora + ",\"exp\":" + (ahora + 600) + "}");
 
-        // Variantes habituales del ataque: sin firma, y con distintas grafías de "none".
+        // Variantes habituales del ataque: sin firma, y con distintas grafÃ­as de "none".
         String[] ataques = {
                 header + "." + payload + ".",
                 base64Url("{\"alg\":\"None\",\"typ\":\"JWT\"}") + "." + payload + ".",
@@ -211,14 +214,14 @@ class SecW02TokenAccesoIntegrationTest {
     }
 
     @Test
-    @DisplayName("SEC-W02: Un token válido sin permisos sigue recibiendo 403 (no se confunde con 401)")
+    @DisplayName("SEC-W02: Un token vÃ¡lido sin permisos sigue recibiendo 403 (no se confunde con 401)")
     void secW02_tokenValidoSinPermisosSigueSiendo403() throws Exception {
         mockMvc.perform(get(ENDPOINT_ADMIN).header("Authorization", "Bearer " + loginYObtenerToken()))
                 .andExpect(status().isForbidden());
     }
 
     @Test
-    @DisplayName("SEC-W02: Un token vencido en el header no impide hacer login (endpoint público)")
+    @DisplayName("SEC-W02: Un token vencido en el header no impide hacer login (endpoint pÃºblico)")
     void secW02_tokenVencidoNoBloqueaEndpointsPublicos() throws Exception {
         String vencido = construirToken(EMAIL, Rol.COMERCIO, claveCorrecta(),
                 new Date(System.currentTimeMillis() - 20 * 60_000L),
@@ -229,6 +232,51 @@ class SecW02TokenAccesoIntegrationTest {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"email\":\"%s\",\"password\":\"%s\"}".formatted(EMAIL, PASSWORD)))
                 .andExpect(status().isOk());
+    }
+
+    @Test
+    @DisplayName("B4 / SEC-W02: El token emitido en el login incluye el claim iss configurado")
+    void b4_tokenEmitidoIncluyeClaimIssuer() throws Exception {
+        String token = loginYObtenerToken();
+        JsonNode payload = decodificarPayload(token);
+
+        assertEquals(issuer, payload.path("iss").asText(),
+                "B4: el access token emitido debe incluir el claim iss configurado");
+    }
+
+    @Test
+    @DisplayName("B4 / SEC-W02: Un token con issuer incorrecto recibe 401 Unauthorized")
+    void b4_tokenConIssuerIncorrectoRecibe401() throws Exception {
+        String conIssuerInvalido = Jwts.builder()
+                .issuer("emisor-externo-no-confiable")
+                .subject(EMAIL)
+                .claim("rol", "ROLE_" + Rol.COMERCIO.name())
+                .issuedAt(new Date())
+                .expiration(new Date(System.currentTimeMillis() + 5 * 60_000L))
+                .signWith(claveCorrecta())
+                .compact();
+
+        mockMvc.perform(get(ENDPOINT_PROTEGIDO).header("Authorization", "Bearer " + conIssuerInvalido))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.status").value(401))
+                .andExpect(jsonPath("$.message").value("Token de acceso inválido"));
+    }
+
+    @Test
+    @DisplayName("B4 / SEC-W02: Un token sin claim iss recibe 401 Unauthorized")
+    void b4_tokenSinClaimIssuerRecibe401() throws Exception {
+        String sinIssuer = Jwts.builder()
+                .subject(EMAIL)
+                .claim("rol", "ROLE_" + Rol.COMERCIO.name())
+                .issuedAt(new Date())
+                .expiration(new Date(System.currentTimeMillis() + 5 * 60_000L))
+                .signWith(claveCorrecta())
+                .compact();
+
+        mockMvc.perform(get(ENDPOINT_PROTEGIDO).header("Authorization", "Bearer " + sinIssuer))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.status").value(401))
+                .andExpect(jsonPath("$.message").value("Token de acceso inválido"));
     }
 
     // ------------------------------------------------------------------ helpers
@@ -248,6 +296,7 @@ class SecW02TokenAccesoIntegrationTest {
 
     private String construirToken(String email, Rol rol, SecretKey clave, Date emitido, Date vence) {
         return Jwts.builder()
+                .issuer(issuer)
                 .subject(email)
                 .claim("rol", "ROLE_" + rol.name())
                 .issuedAt(emitido)
