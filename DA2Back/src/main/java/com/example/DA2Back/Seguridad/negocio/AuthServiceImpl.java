@@ -37,22 +37,15 @@ public class AuthServiceImpl implements IAuthService {
     public LoginResponseDTO login(LoginDTO loginDTO) {
 
         String email = loginDTO.getEmail();
+        Authentication authentication;
 
         try {
-            Authentication authentication =
-                    authenticationManager.authenticate(
+            authentication = authenticationManager.authenticate(
                             new UsernamePasswordAuthenticationToken(
                                     email,
                                     loginDTO.getPassword()
                             )
                     );
-
-            Usuario usuario = (Usuario) authentication.getPrincipal();
-
-            // Login exitoso: se resetea el contador en memoria de intentos fallidos.
-            controlIntentosLoginService.registrarLoginExitoso(email);
-
-            return construirRespuesta(usuario, refreshTokenService.emitir(usuario));
 
         } catch (BadCredentialsException ex) {
             // Contraseña incorrecta: cuenta como intento fallido.
@@ -72,6 +65,13 @@ public class AuthServiceImpl implements IAuthService {
             // Cuenta aun no validada (estado != VALIDADO): no suma intento nuevo.
             throw new CredencialesInvalidasException("La cuenta aún no fue validada");
         }
+
+        Usuario usuario = (Usuario) authentication.getPrincipal();
+        // La revalidacion concurrente queda fuera del catch de contraseña incorrecta.
+        // CredencialesModificadasException produce 401 sin incrementar ni reiniciar SEC-W01.
+        var sesion = refreshTokenService.emitirParaLogin(usuario.getId(), usuario.getPassword());
+        controlIntentosLoginService.registrarLoginExitoso(email);
+        return construirRespuesta(sesion.usuario(), sesion.nuevoRefreshToken());
     }
 
     /**
