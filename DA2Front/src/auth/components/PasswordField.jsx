@@ -19,6 +19,7 @@ export function PasswordField({ label, id, ...props }) {
         />
         <button
           type="button"
+          disabled={props.disabled}
           onClick={() => setVisible((v) => !v)}
           aria-label={visible ? "Ocultar contraseña" : "Mostrar contraseña"}
           className="password-field-toggle"
