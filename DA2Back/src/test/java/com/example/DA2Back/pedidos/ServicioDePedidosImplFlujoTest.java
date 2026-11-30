@@ -22,6 +22,7 @@ import com.example.DA2Back.pedidos.dato.HistorialEstadoPedido;
 import com.example.DA2Back.pedidos.dato.HistorialEstadoPedidoRepository;
 import com.example.DA2Back.pedidos.dato.Pedido;
 import com.example.DA2Back.pedidos.dato.PedidosRepository;
+import com.example.DA2Back.pedidos.dato.TipoEnvio;
 import com.example.DA2Back.pedidos.dto.CrearPedidoDTO;
 import com.example.DA2Back.pedidos.dto.DetallePedidoDTO;
 import com.example.DA2Back.pedidos.dto.PedidoResponseDTO;
@@ -138,7 +139,8 @@ class ServicioDePedidosImplFlujoTest {
     @DisplayName("Crear pedido: descuenta stock, cotiza, guarda como CREADO, registra historial y avisa stock minimo")
     void crear_ok_descuentaStockYCotiza() {
         Stock s = stock(10);
-        when(cotizacionService.cotizar(3L, "Origen 1", "Destino 2", 2)).thenReturn(cotizacion(2));
+        when(cotizacionService.cotizar(3L, "Origen 1", "Destino 2", 2, TipoEnvio.LOGIRED))
+                .thenReturn(cotizacion(2));
         when(pedidosRepository.save(any(Pedido.class))).thenAnswer(i -> {
             Pedido p = i.getArgument(0);
             p.setId(99L);
@@ -152,6 +154,7 @@ class ServicioDePedidosImplFlujoTest {
         assertEquals(new BigDecimal("160"), res.getCostoEnvio());
         assertEquals("Origen cotizado", res.getDireccionOrigen());
         assertEquals("Destino cotizado", res.getDireccionDestino());
+        assertEquals(TipoEnvio.LOGIRED, res.getTipoEnvio());
         assertEquals(1, res.getDetalles().size());
         assertEquals(8, s.item.getCantidad());
         verify(itemInventarioRepository).save(s.item);
@@ -164,7 +167,7 @@ class ServicioDePedidosImplFlujoTest {
     @DisplayName("Crear pedido pidiendo exactamente el stock disponible esta permitido (deja 0)")
     void crear_stockExacto_permitido() {
         Stock s = stock(2);
-        when(cotizacionService.cotizar(eq(3L), any(), any(), anyInt())).thenReturn(cotizacion(2));
+        when(cotizacionService.cotizar(eq(3L), any(), any(), anyInt(), any())).thenReturn(cotizacion(2));
 
         servicio.crearPedido(dto(1L, 3L, detalle(7L, 2)), dueno);
 
@@ -183,7 +186,7 @@ class ServicioDePedidosImplFlujoTest {
         assertEquals(1, s.item.getCantidad());
         verify(itemInventarioRepository, never()).save(any());
         verify(pedidosRepository, never()).save(any());
-        verify(cotizacionService, never()).cotizar(any(), any(), any(), anyInt());
+        verify(cotizacionService, never()).cotizar(any(), any(), any(), anyInt(), any());
     }
 
     @Test
@@ -282,7 +285,7 @@ class ServicioDePedidosImplFlujoTest {
     @Test
     @DisplayName("Crear pedido sin detalles no consulta inventario y cotiza con 0 objetos")
     void crear_sinDetalles() {
-        when(cotizacionService.cotizar(eq(3L), any(), any(), eq(0))).thenReturn(cotizacion(0));
+        when(cotizacionService.cotizar(eq(3L), any(), any(), eq(0), any())).thenReturn(cotizacion(0));
 
         PedidoResponseDTO res = servicio.crearPedido(dto(1L, 3L), dueno);
 
@@ -296,10 +299,11 @@ class ServicioDePedidosImplFlujoTest {
     @Test
     @DisplayName("Cotizar suma las cantidades de todos los detalles y no toca stock ni guarda")
     void cotizar_sumaCantidades() {
-        when(cotizacionService.cotizar(3L, "A", "B", 5)).thenReturn(cotizacion(5));
+        when(cotizacionService.cotizar(3L, "A", "B", 5, TipoEnvio.EXTERNO)).thenReturn(cotizacion(5));
         CrearPedidoDTO dto = dto(1L, 3L, detalle(7L, 2), detalle(8L, 3));
         dto.setDireccionOrigen("A");
         dto.setDireccionDestino("B");
+        dto.setTipoEnvio(TipoEnvio.EXTERNO);
 
         CotizacionDTO res = servicio.cotizarPedido(dto, dueno);
 

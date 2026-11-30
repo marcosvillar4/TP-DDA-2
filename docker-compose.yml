@@ -54,28 +54,34 @@ services:
         condition: service_healthy
       activemq:
         condition: service_healthy
+      transportista-legado:
+        condition: service_started
     environment:
-      # "dev" carga el seed de datos de demo (comercios, depositos, productos, repartidores;
-      # clave admin123). Para arrancar sin seed: SPRING_PROFILES_ACTIVE= (vacio) en .env.
       SPRING_PROFILES_ACTIVE: ${SPRING_PROFILES_ACTIVE-dev}
-      # Las variables SPRING_* pisan al perfil dev (que por defecto usa H2 en memoria).
       SPRING_DATASOURCE_URL: jdbc:mysql://mysql:3306/${DB_NAME:-logired}?allowPublicKeyRetrieval=true&useSSL=false&serverTimezone=UTC
       SPRING_DATASOURCE_DRIVERCLASSNAME: com.mysql.cj.jdbc.Driver
       SPRING_DATASOURCE_USERNAME: ${DB_USERNAME:-logired}
       SPRING_DATASOURCE_PASSWORD: ${DB_PASSWORD:-logired-demo-pass}
       SPRING_JPA_DATABASE_PLATFORM: org.hibernate.dialect.MySQLDialect
       SPRING_JPA_HIBERNATE_DDL_AUTO: update
-      # Broker externo (contenedor activemq) en lugar del embebido.
       APP_MENSAJERIA_BROKER_EMBEBIDO: "false"
       SPRING_ACTIVEMQ_BROKERURL: "tcp://activemq:61616?jms.redeliveryPolicy.maximumRedeliveries=10&jms.redeliveryPolicy.initialRedeliveryDelay=2000&jms.redeliveryPolicy.redeliveryDelay=2000"
       JWT_SECRET: ${JWT_SECRET:-demo-only-jwt-secret-change-me-0123456789abcdef}  # gitleaks:allow (valor de demo publico, no es un secreto real)
       ADMIN_SEED_PASSWORD: ${ADMIN_SEED_PASSWORD:-admin123}
-      # local = sin red (Haversine). Para OpenStreetMap: MAPAS_PROVEEDOR=osm
       MAPAS_PROVEEDOR: ${MAPAS_PROVEEDOR:-local}
       MAIL_USERNAME: ${MAIL_USERNAME:-}
       MAIL_PASSWORD: ${MAIL_PASSWORD:-}
+      # SOAP real contra el sistema legado
+      APP_TRANSPORTISTA_SOAP_HABILITADO: "true"
+      APP_TRANSPORTISTA_SOAP_URL: http://transportista-legado:8090/transportista/envios
     ports:
       - "${BACKEND_PORT:-8081}:8081"
+
+  transportista-legado:
+    build: ./transportista-legado
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:${LEGADO_PORT:-8090}:8090"
 
   frontend:
     build:
