@@ -24,6 +24,9 @@ import com.example.DA2Back.Seguridad.negocio.StrategyPerfilAdmin.IPerfilAdmin;
 import com.example.DA2Back.Seguridad.negocio.StrategyPerfilAdmin.ResolverPerfilAdmin;
 import com.example.DA2Back.Seguridad.negocio.UsuarioFactory;
 import com.example.DA2Back.Seguridad.negocio.UsuarioServiceImpl;
+import com.example.DA2Back.Seguridad.negocio.BloqueoCredencialesService;
+import com.example.DA2Back.Seguridad.negocio.RefreshTokenService;
+import com.example.DA2Back.Seguridad.negocio.LimiteCambioPassword;
 import com.example.DA2Back.comercio.comercioDTOs.ComercioResponseDTO;
 import com.example.DA2Back.comercio.negocio.IComercio;
 import com.example.DA2Back.deposito.dto.AsociarDepositoDTO;
@@ -74,6 +77,9 @@ class UsuarioServiceImplTest {
     @Mock private PasswordEncoder passwordEncoder;
     @Mock private NotificacionService notificacionService;
     @Mock private IRepartidorService repartidorService;
+    @Mock private BloqueoCredencialesService bloqueoCredenciales;
+    @Mock private RefreshTokenService refreshTokens;
+    @Mock private LimiteCambioPassword limiteCambioPassword;
 
     private UsuarioServiceImpl service;
 
@@ -82,7 +88,8 @@ class UsuarioServiceImplTest {
         ResolverEstadoUsuario estados = new ResolverEstadoUsuario(
                 new EstadoEnEvaluacion(), new EstadoValidado(), new EstadoBloqueado(), new EstadoRechazado());
         service = new UsuarioServiceImpl(usuarioRepository, usuarioFactory, estados, resolverPerfilAdmin,
-                depositoService, comercioService, passwordEncoder, notificacionService, repartidorService);
+                depositoService, comercioService, passwordEncoder, notificacionService, repartidorService,
+                bloqueoCredenciales, refreshTokens, limiteCambioPassword);
         when(usuarioRepository.save(any(Usuario.class))).thenAnswer(i -> i.getArgument(0));
         when(passwordEncoder.encode(any())).thenReturn("HASH");
     }
@@ -199,11 +206,11 @@ class UsuarioServiceImplTest {
     @Test
     @DisplayName("Actualizar usuario: inexistente, y email nuevo ya usado -> errores sin modificar")
     void actualizarUsuario_errores() {
-        when(usuarioRepository.findById(9L)).thenReturn(Optional.empty());
+        when(bloqueoCredenciales.porId(9L)).thenThrow(new RecursoNoEncontradoException("Usuario no encontrado"));
         assertThrows(RecursoNoEncontradoException.class, () -> service.actualizarUsuarioAdmin(9L, adminDto("a@mail.com")));
 
         Usuario u = usuario(1L, Rol.COMERCIO, EstadoUsuario.VALIDADO);
-        when(usuarioRepository.findById(1L)).thenReturn(Optional.of(u));
+        when(bloqueoCredenciales.porId(1L)).thenReturn(u);
         when(usuarioRepository.existsByEmail("otro@mail.com")).thenReturn(true);
 
         assertThrows(UsuarioYaExisteException.class, () -> service.actualizarUsuarioAdmin(1L, adminDto("otro@mail.com")));
@@ -216,7 +223,7 @@ class UsuarioServiceImplTest {
     @DisplayName("Actualizar usuario con el MISMO email (ignorando mayusculas) no revalida unicidad y guarda los campos")
     void actualizarUsuario_mismoEmail() {
         Usuario u = usuario(1L, Rol.COMERCIO, EstadoUsuario.VALIDADO);
-        when(usuarioRepository.findById(1L)).thenReturn(Optional.of(u));
+        when(bloqueoCredenciales.porId(1L)).thenReturn(u);
 
         UsuarioResponseDTO res = service.actualizarUsuarioAdmin(1L, adminDto("U1@MAIL.COM"));
 
@@ -232,7 +239,7 @@ class UsuarioServiceImplTest {
     @DisplayName("Actualizar usuario con email nuevo y libre lo cambia")
     void actualizarUsuario_emailNuevoLibre() {
         Usuario u = usuario(1L, Rol.COMERCIO, EstadoUsuario.VALIDADO);
-        when(usuarioRepository.findById(1L)).thenReturn(Optional.of(u));
+        when(bloqueoCredenciales.porId(1L)).thenReturn(u);
         when(usuarioRepository.existsByEmail("libre@mail.com")).thenReturn(false);
 
         assertEquals("libre@mail.com", service.actualizarUsuarioAdmin(1L, adminDto("libre@mail.com")).getEmail());
@@ -242,7 +249,7 @@ class UsuarioServiceImplTest {
     @DisplayName("Resetear password guarda el HASH (nunca el texto plano); usuario inexistente falla")
     void resetearPassword() {
         Usuario u = usuario(1L, Rol.COMERCIO, EstadoUsuario.VALIDADO);
-        when(usuarioRepository.findById(1L)).thenReturn(Optional.of(u));
+        when(bloqueoCredenciales.porId(1L)).thenReturn(u);
         CambiarPasswordAdminDTO dto = new CambiarPasswordAdminDTO();
         dto.setPasswordNuevo("ClaveNueva123");
 
@@ -250,9 +257,10 @@ class UsuarioServiceImplTest {
 
         assertEquals("HASH", u.getPassword());
         verify(passwordEncoder).encode("ClaveNueva123");
-        verify(usuarioRepository).save(u);
+        verify(usuarioRepository).saveAndFlush(u);
+        verify(refreshTokens).revocarTodos(1L);
 
-        when(usuarioRepository.findById(9L)).thenReturn(Optional.empty());
+        when(bloqueoCredenciales.porId(9L)).thenThrow(new RecursoNoEncontradoException("Usuario no encontrado"));
         assertThrows(RecursoNoEncontradoException.class, () -> service.resetearPasswordAdmin(9L, dto));
     }
 
@@ -320,7 +328,7 @@ class UsuarioServiceImplTest {
     @Test
     @DisplayName("Transicion sobre un usuario inexistente -> RecursoNoEncontrado")
     void transicion_inexistente() {
-        when(usuarioRepository.findByIdForUpdate(9L)).thenReturn(Optional.empty());
+        when(bloqueoCredenciales.porId(9L)).thenThrow(new RecursoNoEncontradoException("Usuario no encontrado"));
         assertThrows(RecursoNoEncontradoException.class, () -> service.validar(9L));
     }
 
@@ -366,7 +374,7 @@ class UsuarioServiceImplTest {
     @DisplayName("Actualizar perfil admin delega en la estrategia del rol y guarda al usuario")
     void actualizarPerfilAdmin_ok() {
         Usuario u = usuario(1L, Rol.REPARTIDOR, EstadoUsuario.VALIDADO);
-        when(usuarioRepository.findById(1L)).thenReturn(Optional.of(u));
+        when(bloqueoCredenciales.porId(1L)).thenReturn(u);
         IPerfilAdmin estrategia = mock(IPerfilAdmin.class);
         when(estrategia.obtener(u)).thenReturn(Optional.empty());
         when(resolverPerfilAdmin.resolver(Rol.REPARTIDOR)).thenReturn(Optional.of(estrategia));
@@ -383,7 +391,7 @@ class UsuarioServiceImplTest {
     @DisplayName("Actualizar perfil de un rol sin perfil editable -> IllegalArgument sin guardar")
     void actualizarPerfilAdmin_sinPerfilEditable() {
         Usuario admin = usuario(2L, Rol.ADMIN, EstadoUsuario.VALIDADO);
-        when(usuarioRepository.findById(2L)).thenReturn(Optional.of(admin));
+        when(bloqueoCredenciales.porId(2L)).thenReturn(admin);
         when(resolverPerfilAdmin.resolver(Rol.ADMIN)).thenReturn(Optional.empty());
 
         IllegalArgumentException ex = assertThrows(IllegalArgumentException.class,
@@ -396,7 +404,7 @@ class UsuarioServiceImplTest {
     // ───────────── helpers ─────────────
 
     private Usuario bloquearParaActualizar(Usuario u) {
-        when(usuarioRepository.findByIdForUpdate(u.getId())).thenReturn(Optional.of(u));
+        when(bloqueoCredenciales.porId(u.getId())).thenReturn(u);
         return u;
     }
 

@@ -21,7 +21,6 @@ import org.mockito.quality.Strictness;
 import org.springframework.test.util.ReflectionTestUtils;
 
 import java.util.List;
-import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -39,6 +38,7 @@ class AdminSeederYControlIntentosTest {
     @Mock private UsuarioRepository usuarioRepository;
     @Mock private UsuarioFactory usuarioFactory;
     @Mock private NotificacionService notificacionService;
+    @Mock private BloqueoCredencialesService bloqueoCredenciales;
 
     private AdminSeeder seeder;
     private ControlIntentosLoginService control;
@@ -55,7 +55,7 @@ class AdminSeederYControlIntentosTest {
 
         ResolverEstadoUsuario estados = new ResolverEstadoUsuario(
                 new EstadoEnEvaluacion(), new EstadoValidado(), new EstadoBloqueado(), new EstadoRechazado());
-        control = new ControlIntentosLoginService(usuarioRepository, estados, notificacionService);
+        control = new ControlIntentosLoginService(usuarioRepository, estados, notificacionService, bloqueoCredenciales);
     }
 
     // ───────────── AdminSeeder ─────────────
@@ -102,7 +102,7 @@ class AdminSeederYControlIntentosTest {
     @DisplayName("Los primeros 4 intentos fallidos no bloquean; el 5.o bloquea la cuenta, guarda y notifica")
     void quintoIntentoBloquea() {
         Usuario u = usuario(1L, Rol.COMERCIO, EstadoUsuario.VALIDADO, "ana@mail.com");
-        when(usuarioRepository.findByEmail("ana@mail.com")).thenReturn(Optional.of(u));
+        when(bloqueoCredenciales.porEmail("ana@mail.com")).thenReturn(u);
 
         for (int i = 1; i <= 4; i++) {
             assertFalse(control.registrarIntentoFallido("ana@mail.com"), "intento " + i);
@@ -122,8 +122,7 @@ class AdminSeederYControlIntentosTest {
     @DisplayName("El umbral es configurable (3)")
     void umbralConfigurable() {
         ReflectionTestUtils.setField(control, "maxIntentosFallidos", 3);
-        when(usuarioRepository.findByEmail("ana@mail.com"))
-                .thenReturn(Optional.of(usuario(1L, Rol.COMERCIO, EstadoUsuario.VALIDADO, "ana@mail.com")));
+        when(bloqueoCredenciales.porEmail("ana@mail.com")).thenReturn(usuario(1L, Rol.COMERCIO, EstadoUsuario.VALIDADO, "ana@mail.com"));
 
         assertFalse(control.registrarIntentoFallido("ana@mail.com"));
         assertFalse(control.registrarIntentoFallido("ana@mail.com"));
@@ -159,9 +158,8 @@ class AdminSeederYControlIntentosTest {
     @DisplayName("Cuenta que no admite bloqueo (EN_EVALUACION) o inexistente: no falla, no guarda y no notifica")
     void bloqueoNoAplicable() {
         ReflectionTestUtils.setField(control, "maxIntentosFallidos", 1);
-        when(usuarioRepository.findByEmail("eval@mail.com"))
-                .thenReturn(Optional.of(usuario(1L, Rol.COMERCIO, EstadoUsuario.EN_EVALUACION, "eval@mail.com")));
-        when(usuarioRepository.findByEmail("nadie@mail.com")).thenReturn(Optional.empty());
+        when(bloqueoCredenciales.porEmail("eval@mail.com")).thenReturn(usuario(1L, Rol.COMERCIO, EstadoUsuario.EN_EVALUACION, "eval@mail.com"));
+        when(bloqueoCredenciales.porEmail("nadie@mail.com")).thenThrow(new com.example.DA2Back.Seguridad.excepcion.RecursoNoEncontradoException("Usuario no encontrado"));
 
         assertTrue(control.registrarIntentoFallido("eval@mail.com"));
         assertTrue(control.registrarIntentoFallido("nadie@mail.com"));

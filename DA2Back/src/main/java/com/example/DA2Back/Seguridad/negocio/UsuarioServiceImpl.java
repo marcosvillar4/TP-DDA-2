@@ -20,7 +20,11 @@ import com.example.DA2Back.Seguridad.dato.TemaInterfaz;
 import com.example.DA2Back.repartidor.negocio.IRepartidorService;
 import com.example.DA2Back.Seguridad.dato.UsuarioRepository;
 import com.example.DA2Back.Seguridad.dto.ActualizarUsuarioAdminDTO;
+import com.example.DA2Back.Seguridad.dto.ActualizarMiPerfilDTO;
 import com.example.DA2Back.Seguridad.dto.CambiarPasswordAdminDTO;
+import com.example.DA2Back.Seguridad.dto.CambiarMiPasswordDTO;
+import com.example.DA2Back.Seguridad.validacion.PoliticaPasswordNueva;
+import com.example.DA2Back.Seguridad.excepcion.CambioPasswordInvalidoException;
 import com.example.DA2Back.Seguridad.dto.RegisterDTO;
 import com.example.DA2Back.Seguridad.dto.RegistroDepositoDTO;
 import com.example.DA2Back.Seguridad.dto.UsuarioResponseDTO;
@@ -51,6 +55,9 @@ public class UsuarioServiceImpl implements IUsuarioService {
     private final PasswordEncoder passwordEncoder;
     private final NotificacionService notificacionService;
     private final IRepartidorService repartidorService;
+    private final BloqueoCredencialesService bloqueoCredenciales;
+    private final RefreshTokenService refreshTokens;
+    private final LimiteCambioPassword limiteCambioPassword;
 
     @Override
     @Transactional
@@ -118,9 +125,22 @@ public class UsuarioServiceImpl implements IUsuarioService {
 
     @Override
     @Transactional
+    public UsuarioResponseDTO actualizarMiPerfil(String email, ActualizarMiPerfilDTO dto) {
+        if (dto.getNombre() == null && dto.getApellido() == null && dto.getTelefono() == null) {
+            throw new IllegalArgumentException("Enviá al menos un dato personal para actualizar");
+        }
+        int actualizados = usuarioRepository.actualizarDatosPersonales(
+                email, dto.getNombre(), dto.getApellido(), dto.getTelefono());
+        if (actualizados != 1) {
+            throw new RecursoNoEncontradoException("Usuario autenticado no encontrado");
+        }
+        return obtenerPorEmail(email);
+    }
+
+    @Override
+    @Transactional
     public UsuarioResponseDTO actualizarUsuarioAdmin(Long id, ActualizarUsuarioAdminDTO dto) {
-        Usuario usuario = usuarioRepository.findById(id)
-                .orElseThrow(() -> new RecursoNoEncontradoException("Usuario no encontrado: " + id));
+        Usuario usuario = bloqueoCredenciales.porId(id);
 
         boolean emailCambio = !usuario.getEmail().equalsIgnoreCase(dto.getEmail());
         if (emailCambio && usuarioRepository.existsByEmail(dto.getEmail())) {
@@ -139,11 +159,50 @@ public class UsuarioServiceImpl implements IUsuarioService {
     @Override
     @Transactional
     public void resetearPasswordAdmin(Long id, CambiarPasswordAdminDTO dto) {
-        Usuario usuario = usuarioRepository.findById(id)
-                .orElseThrow(() -> new RecursoNoEncontradoException("Usuario no encontrado: " + id));
+        PoliticaPasswordNueva.validar(dto.getPasswordNuevo());
+        Usuario usuario = bloqueoCredenciales.porId(id);
+        guardarPasswordYRevocar(usuario, dto.getPasswordNuevo());
+    }
 
-        usuario.setPassword(passwordEncoder.encode(dto.getPasswordNuevo()));
-        usuarioRepository.save(usuario);
+    @Override
+    @Transactional
+    public void cambiarMiPassword(String email, CambiarMiPasswordDTO dto) {
+        // Proyeccion no bloqueante; identidad recibida exclusivamente del contexto autenticado.
+        Long usuarioId = usuarioRepository.findIdByEmail(email)
+                .orElseThrow(() -> new RecursoNoEncontradoException("Usuario autenticado no encontrado"));
+        limiteCambioPassword.registrar(usuarioId);
+        Usuario usuario = bloqueoCredenciales.porId(usuarioId);
+        if (!usuario.getEmail().equalsIgnoreCase(email)) {
+            throw new com.example.DA2Back.Seguridad.excepcion.CredencialesModificadasException();
+        }
+        if (!usuario.isEnabled() || !usuario.isAccountNonLocked()) {
+            throw new org.springframework.security.access.AccessDeniedException("La cuenta no está habilitada");
+        }
+        PoliticaPasswordNueva.validar(dto.getPasswordNuevo());
+        if (!dto.getPasswordNuevo().equals(dto.getConfirmacionPassword())) {
+            throw new CambioPasswordInvalidoException("PASSWORD_CONFIRMACION_DISTINTA", "La confirmación no coincide");
+        }
+        boolean coincide;
+        try {
+            coincide = dto.getPasswordActual() != null
+                    && passwordEncoder.matches(dto.getPasswordActual(), usuario.getPassword());
+        } catch (IllegalArgumentException ex) {
+            coincide = false;
+        }
+        if (!coincide) {
+            throw new CambioPasswordInvalidoException("PASSWORD_ACTUAL_INCORRECTA", "La contraseña actual es incorrecta");
+        }
+        if (passwordEncoder.matches(dto.getPasswordNuevo(), usuario.getPassword())) {
+            throw new CambioPasswordInvalidoException("PASSWORD_SIN_CAMBIOS", "La contraseña nueva debe ser diferente de la actual");
+        }
+        guardarPasswordYRevocar(usuario, dto.getPasswordNuevo());
+    }
+
+    private void guardarPasswordYRevocar(Usuario usuario, String nueva) {
+        usuario.setPassword(passwordEncoder.encode(nueva));
+        // Flush dentro de la misma transaccion: revocarTodos refresca la entidad bajo lock.
+        usuarioRepository.saveAndFlush(usuario);
+        refreshTokens.revocarTodos(usuario.getId());
     }
 
     @Override
@@ -181,8 +240,7 @@ public class UsuarioServiceImpl implements IUsuarioService {
     }
 
     private UsuarioResponseDTO aplicarTransicion(Long id, BiConsumer<IEstadoUsuario, Usuario> transicion) {
-        Usuario usuario = usuarioRepository.findByIdForUpdate(id)
-                .orElseThrow(() -> new RecursoNoEncontradoException("Usuario no encontrado: " + id));
+        Usuario usuario = bloqueoCredenciales.porId(id);
 
         EstadoUsuario estadoPrevio = usuario.getEstado();
         IEstadoUsuario estadoActual = resolverEstadoUsuario.resolver(estadoPrevio);
@@ -206,14 +264,14 @@ public class UsuarioServiceImpl implements IUsuarioService {
     @Override
     @Transactional
     public UsuarioAdminDetalleDTO actualizarPerfilAdmin(Long id, ActualizarPerfilAdminDTO dto) {
-        Usuario usuario = buscarUsuario(id);
+        Usuario usuario = bloqueoCredenciales.porId(id);
  
         IPerfilAdmin perfil = resolverPerfilAdmin.resolver(usuario.getRol())
                 .orElseThrow(() -> new IllegalArgumentException(
                         "Los usuarios con rol " + usuario.getRol() + " no tienen datos de perfil editables"));
  
         perfil.actualizar(usuario, dto);
-        usuarioRepository.save(usuario); // el vehículo del repartidor vive en Usuario
+        usuarioRepository.save(usuario);
  
         return armarDetalleAdmin(usuario);
     }
@@ -221,8 +279,7 @@ public class UsuarioServiceImpl implements IUsuarioService {
     @Override
     @Transactional
     public UsuarioResponseDTO actualizarTema(String email, TemaInterfaz tema) {
-        Usuario usuario = usuarioRepository.findByEmail(email)
-                .orElseThrow(() -> new RecursoNoEncontradoException("Usuario no encontrado: " + email));
+        Usuario usuario = bloqueoCredenciales.porEmail(email);
         usuario.setTema(tema);
         return UsuarioMapper.toResponseDTO(usuarioRepository.save(usuario));
     }
