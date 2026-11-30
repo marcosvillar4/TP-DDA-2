@@ -42,6 +42,8 @@ import com.example.DA2Back.producto.dato.ProductoRepository;
 import com.example.DA2Back.repartidor.dato.EstadoRepartidor;
 import com.example.DA2Back.repartidor.dato.Repartidor;
 import com.example.DA2Back.repartidor.dato.RepartidorRepository;
+import com.example.DA2Back.transportista.negocio.ServicioDeTransportistas;
+import com.example.DA2Back.pedidos.negocio.state.EstadoConTransportista;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -98,6 +100,7 @@ class ServicioDePedidosImplFlujoTest {
     @Mock private NotificacionService notificacionService;
     @Mock private ApplicationEventPublisher eventPublisher;
     @Mock private ServicioDeCotizacion cotizacionService;
+    @Mock private ServicioDeTransportistas transportistaService;
 
     private ServicioDePedidosImpl servicio;
 
@@ -110,13 +113,15 @@ class ServicioDePedidosImplFlujoTest {
 
     @BeforeEach
     void setUp() {
-        ResolverEstadoPedido resolver = new ResolverEstadoPedido(new EstadoCreado(), new EstadoListoParaRetirar(),
-                new EstadoAsignado(), new EstadoRetirado(), new EstadoEnCamino(), new EstadoEntregado(),
-                new EstadoCancelado());
+        ResolverEstadoPedido resolver = new ResolverEstadoPedido(
+                new EstadoCreado(), new EstadoConTransportista(), new EstadoListoParaRetirar(),
+                new EstadoAsignado(), new EstadoRetirado(), new EstadoEnCamino(),
+                new EstadoEntregado(), new EstadoCancelado());
         AccesoPedidos acceso = new AccesoPedidos(comercioRepository, depositoRepository);
         servicio = new ServicioDePedidosImpl(pedidosRepository, repartidorRepository, usuarioRepository,
                 historialRepository, resolver, inventarioService, itemInventarioRepository, productoRepository,
-                depositoRepository, acceso, notificacionService, eventPublisher, cotizacionService);
+                depositoRepository, acceso, notificacionService, eventPublisher, cotizacionService,
+                transportistaService);
 
         when(comercioRepository.findByUsuarioId(10L)).thenReturn(Optional.of(comercio1));
         when(comercioRepository.findByUsuarioId(11L))
