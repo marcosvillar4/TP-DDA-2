@@ -5,6 +5,7 @@ import com.example.DA2Back.pedidos.dato.Pedido;
 import com.example.DA2Back.pedidos.excepcion.TransicionInvalidaPedidoException;
 import com.example.DA2Back.pedidos.negocio.state.EstadoAsignado;
 import com.example.DA2Back.pedidos.negocio.state.EstadoCancelado;
+import com.example.DA2Back.pedidos.negocio.state.EstadoConTransportista;
 import com.example.DA2Back.pedidos.negocio.state.EstadoCreado;
 import com.example.DA2Back.pedidos.negocio.state.EstadoEnCamino;
 import com.example.DA2Back.pedidos.negocio.state.EstadoEntregado;
@@ -61,6 +62,7 @@ class EstadoPedidoTransicionesTest {
 
     static {
         PERMITIDAS.put(EstadoPedido.CREADO, EnumSet.of(Op.MARCAR_LISTO, Op.CANCELAR));
+        PERMITIDAS.put(EstadoPedido.CON_TRANSPORTISTA, EnumSet.of(Op.CANCELAR));
         PERMITIDAS.put(EstadoPedido.LISTO_PARA_RETIRAR, EnumSet.of(Op.ASIGNAR, Op.CANCELAR));
         PERMITIDAS.put(EstadoPedido.ASIGNADO, EnumSet.of(Op.MARCAR_RETIRADO, Op.CANCELAR));
         PERMITIDAS.put(EstadoPedido.RETIRADO, EnumSet.of(Op.INICIAR_VIAJE, Op.CANCELAR));
@@ -70,8 +72,9 @@ class EstadoPedidoTransicionesTest {
     }
 
     private final ResolverEstadoPedido resolver = new ResolverEstadoPedido(
-            new EstadoCreado(), new EstadoListoParaRetirar(), new EstadoAsignado(),
-            new EstadoRetirado(), new EstadoEnCamino(), new EstadoEntregado(), new EstadoCancelado());
+            new EstadoCreado(), new EstadoConTransportista(), new EstadoListoParaRetirar(),
+            new EstadoAsignado(), new EstadoRetirado(), new EstadoEnCamino(),
+            new EstadoEntregado(), new EstadoCancelado());
 
     static Stream<Arguments> matrizCompleta() {
         return Stream.of(EstadoPedido.values())
@@ -101,7 +104,7 @@ class EstadoPedidoTransicionesTest {
     }
 
     @ParameterizedTest(name = "{0}: el mensaje indica estado actual y destino")
-    @EnumSource(value = EstadoPedido.class, names = {"CREADO", "LISTO_PARA_RETIRAR", "ASIGNADO", "RETIRADO", "EN_CAMINO"})
+    @EnumSource(value = EstadoPedido.class, names = {"CREADO", "CON_TRANSPORTISTA", "LISTO_PARA_RETIRAR", "ASIGNADO", "RETIRADO", "EN_CAMINO"})
     @DisplayName("Los estados no finales informan 'del estado X a Y' en la excepcion")
     void mensajeDeEstadosNoFinales(EstadoPedido estado) {
         for (Op op : Op.values()) {
@@ -168,6 +171,7 @@ class EstadoPedidoTransicionesTest {
     @DisplayName("ResolverEstadoPedido devuelve la implementacion correcta para cada estado")
     void resolverMapeaCadaEstado() {
         assertInstanceOf(EstadoCreado.class, resolver.resolver(EstadoPedido.CREADO));
+        assertInstanceOf(EstadoConTransportista.class, resolver.resolver(EstadoPedido.CON_TRANSPORTISTA));
         assertInstanceOf(EstadoListoParaRetirar.class, resolver.resolver(EstadoPedido.LISTO_PARA_RETIRAR));
         assertInstanceOf(EstadoAsignado.class, resolver.resolver(EstadoPedido.ASIGNADO));
         assertInstanceOf(EstadoRetirado.class, resolver.resolver(EstadoPedido.RETIRADO));
