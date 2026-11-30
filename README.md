@@ -24,7 +24,7 @@ Primer arranque: ~5–10 min (descarga de imágenes y compilación). Cuando term
 
 Componentes: MySQL 8.4 (volumen persistente), ActiveMQ Classic **en contenedor propio** y persistente (el broker embebido de la app queda desactivado), backend y frontend.
 
-> El proyecto no tiene servicios SOAP externos ni mocks: si se agregan, deben sumarse como servicios en `docker-compose.yml` para cumplir G1.
+> El sistema legado SOAP (`transportista-legado`, JAX-WS en el puerto 8090) se levanta como servicio en `docker-compose.yml`. WSDL: http://localhost:8090/transportista/envios?wsdl. El backend lo consume con timeout, reintento acotado y circuit breaker.
 
 ### Configuración opcional
 
