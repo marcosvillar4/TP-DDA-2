@@ -14,6 +14,7 @@ import com.example.DA2Back.deposito.dato.DepositoRepository;
 import com.example.DA2Back.mapas.Coordenada;
 import com.example.DA2Back.mapas.RutaCalculada;
 import com.example.DA2Back.mapas.ServicioMapas;
+import com.example.DA2Back.pedidos.dato.TipoEnvio;
 
 /**
  * Cotiza un envio: ubica origen y destino, calcula la distancia por calles
@@ -47,6 +48,11 @@ public class ServicioDeCotizacion {
      */
     public CotizacionDTO cotizar(Long depositoId, String direccionOrigen, String direccionDestino,
                                  int cantidadObjetos) {
+        return cotizar(depositoId, direccionOrigen, direccionDestino, cantidadObjetos, TipoEnvio.LOGIRED);
+    }
+
+    public CotizacionDTO cotizar(Long depositoId, String direccionOrigen, String direccionDestino,
+                                 int cantidadObjetos, TipoEnvio tipoEnvio) {
         Deposito deposito = depositoRepository.findById(depositoId)
                 .orElseThrow(() -> new NoSuchElementException("Deposito no encontrado"));
 
@@ -79,7 +85,7 @@ public class ServicioDeCotizacion {
         }
         km = Math.round(km * 100.0) / 100.0;
 
-        CalculadoraTarifa.Desglose d = tarifa.calcular(km, cantidadObjetos);
+        CalculadoraTarifa.Desglose d = tarifa.calcular(km, cantidadObjetos, tipoEnvio);
         return new CotizacionDTO(km, (int) Math.max(1, Math.round(min)), cantidadObjetos,
                 d.base(), d.porDistancia(), d.porObjetos(), d.total(), d.moneda(),
                 d.minimaAplicada(), estimada, metodo,

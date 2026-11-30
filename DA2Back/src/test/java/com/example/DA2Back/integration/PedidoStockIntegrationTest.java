@@ -97,7 +97,7 @@ class PedidoStockIntegrationTest {
         item.setDeposito(deposito);
         item.setCantidad(3);
         item = items.saveAndFlush(item);
-        when(cotizacion.cotizar(anyLong(), any(), any(), anyInt())).thenAnswer(invocacion -> {
+        when(cotizacion.cotizar(anyLong(), any(), any(), anyInt(), any())).thenAnswer(invocacion -> {
             // Simula latencia externa sin depender de red; aumenta la superposicion de transacciones.
             Thread.sleep(100);
             return new CotizacionDTO(1, 5, invocacion.getArgument(3), BigDecimal.ONE, BigDecimal.ZERO,

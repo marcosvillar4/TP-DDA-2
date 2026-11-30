@@ -72,7 +72,7 @@ class NotificacionServiceTest {
         assertFalse(app.isLeida());
         assertTrue(app.isEnviada());
         assertTrue(app.getMensaje().contains("#50"));
-        assertTrue(app.getMensaje().contains("ENTREGADO"));
+        assertTrue(app.getMensaje().contains("Pedido entregado"));
         assertEquals(CanalNotificacion.EMAIL, email.getCanal());
         assertFalse(email.isEnviada());
         assertTrue(email.isLeida());

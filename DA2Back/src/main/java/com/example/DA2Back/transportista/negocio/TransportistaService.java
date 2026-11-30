@@ -2,7 +2,6 @@ package com.example.DA2Back.transportista.negocio;
 
 import java.util.List;
 import java.util.NoSuchElementException;
-import java.util.UUID;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -31,6 +30,7 @@ public class TransportistaService implements ServicioDeTransportistas {
 
     private final TransportistaRepository transportistaRepository;
     private final PedidosRepository pedidosRepository;
+    private final TransportistaExternoPort transportistaExterno;
 
     @Override
     @Transactional(readOnly = true)
@@ -114,12 +114,14 @@ public class TransportistaService implements ServicioDeTransportistas {
     public void asignarParaPedido(Pedido pedido) {
         Transportista transportista = transportistaRepository
                 .findFirstByActivoTrueAndEstadoOrderByIdAsc(EstadoTransportista.DISPONIBLE)
-                .orElseThrow(() -> new IllegalStateException(
-                        "No hay transportistas externos disponibles"));
+                .orElseThrow(() -> new IllegalStateException("No hay transportistas externos disponibles"));
+        var envio = transportistaExterno.altaEnvio(new TransportistaExternoPort.SolicitudEnvio(
+                "LOGIRED-PED-" + pedido.getId(), pedido.getDireccionOrigen(), pedido.getDireccionDestino(),
+                pedido.getCantidadObjetos() == null ? 1 : Math.max(1, pedido.getCantidadObjetos())));
         transportista.setEstado(EstadoTransportista.EN_SERVICIO);
         pedido.setTransportista(transportista);
-        pedido.setCodigoEnvio("ENV-" + UUID.randomUUID().toString().replace("-", "").substring(0, 12).toUpperCase());
-        pedido.setCodigoSeguimiento("TRK-" + UUID.randomUUID().toString().replace("-", "").substring(0, 14).toUpperCase());
+        pedido.setCodigoEnvio(envio.codigoEnvio());
+        pedido.setCodigoSeguimiento(envio.codigoSeguimiento());
         transportistaRepository.save(transportista);
     }
 

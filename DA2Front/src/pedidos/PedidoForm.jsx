@@ -49,6 +49,7 @@ export default function PedidoForm() {
           // Vacio = el backend usa la direccion del deposito / del comercio.
           direccionOrigen: formData.direccionOrigen.trim(),
           direccionDestino: formData.direccionDestino.trim(),
+          tipoEnvio: formData.tipoEnvio,
           detalles: detalles.map(d => ({ productoId: d.productoId, cantidad: d.cantidad }))
         });
         if (req === cotizacionReqRef.current) setCotizacion(data);
@@ -61,7 +62,7 @@ export default function PedidoForm() {
       }
     }, 800);
     return () => clearTimeout(timeoutId);
-  }, [formData.comercioId, formData.depositoId, formData.direccionOrigen, formData.direccionDestino, detalles]);
+  }, [formData.comercioId, formData.depositoId, formData.direccionOrigen, formData.direccionDestino, formData.tipoEnvio, detalles]);
 
   const handleDepositoChange = useCallback(async (depositoId) => {
     setFormData(prev => ({ ...prev, depositoId }));

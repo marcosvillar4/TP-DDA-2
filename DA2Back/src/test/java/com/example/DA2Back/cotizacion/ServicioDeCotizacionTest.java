@@ -25,6 +25,7 @@ import com.example.DA2Back.mapas.Coordenada;
 import com.example.DA2Back.mapas.ProveedorMapas;
 import com.example.DA2Back.mapas.RutaCalculada;
 import com.example.DA2Back.mapas.ServicioMapas;
+import com.example.DA2Back.pedidos.dato.TipoEnvio;
 
 class ServicioDeCotizacionTest {
 
@@ -76,6 +77,17 @@ class ServicioDeCotizacionTest {
         // Origen = deposito, destino = comercio cuando no se informan direcciones
         assertEquals("Castro Barros 450, CABA", c.origen().direccion());
         assertEquals("Av. Corrientes 1234, CABA", c.destino().direccion());
+    }
+
+    @Test
+    void aplicaElRecargoDeTransportistaEnElDesglose() {
+        var s = new ServicioDeCotizacion(depositos, mapasQueResponden(), tarifa, 5, 25);
+        CotizacionDTO c = s.cotizar(1L, null, null, 4, TipoEnvio.EXTERNO);
+
+        assertEquals(new BigDecimal("2250.00"), c.costoBase());
+        assertEquals(new BigDecimal("6750.00"), c.costoPorDistancia());
+        assertEquals(new BigDecimal("720.00"), c.costoPorObjetos());
+        assertEquals(new BigDecimal("9720.00"), c.costoTotal());
     }
 
     @Test
