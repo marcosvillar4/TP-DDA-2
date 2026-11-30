@@ -81,6 +81,8 @@ public class TransportistaSoapAdapter implements TransportistaExternoPort {
             try {
                 T resultado = mapeo.aplicar(client.invocar(operacion, params));
                 breaker.exito();
+                log.info("Transportista SOAP: operacion {} completada correctamente en intento {}/{}",
+                        operacion, i, intentos);
                 return resultado;
             } catch (SoapEnvioClient.SoapFaultException f) {
                 if (!f.esTecnico()) {
