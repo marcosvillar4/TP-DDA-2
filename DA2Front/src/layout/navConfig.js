@@ -29,6 +29,7 @@ import DepositosPage from "../depositos/DepositosPage";
 import MisDepositosPage from "../depositos/MisDepositosPage";
 import AlertasPage from "../alertas/AlertasPage";
 import PagosPage from "../pagos/PagosPage";
+import TransportistasPage from "../transportistas/TransportistasPage";
 import ConfiguracionPage from "../configuracion/ConfiguracionPage";
 
 import { PERMISOS_RUTA } from "./routePermissions";
@@ -142,6 +143,7 @@ export const NAV_ITEMS = [
     path: "/transportistas",
     icon: Truck,
     roles: PERMISOS_RUTA["/transportistas"],
+    element: TransportistasPage,
   },
   {
     key: "pagos",
