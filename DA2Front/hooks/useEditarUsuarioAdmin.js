@@ -1,6 +1,7 @@
 import { useState } from "react";
 import Swal from "sweetalert2";
 import { actualizarUsuarioAdmin, resetearPasswordAdmin } from "../api/usuariosApi";
+import { errorPasswordNueva } from "../src/auth/passwordPolicy";
 
 export function useEditarUsuarioAdmin(usuario, onActualizado) {
   const [editando, setEditando] = useState(false);
@@ -46,8 +47,8 @@ export function useEditarUsuarioAdmin(usuario, onActualizado) {
     const { value: passwordNuevo } = await Swal.fire({
       title: "Resetear contraseña",
       input: "password",
-      inputLabel: "Nueva contraseña (mínimo 8 caracteres)",
-      inputValidator: (value) => (!value || value.length < 8 ? "Mínimo 8 caracteres" : null),
+      inputLabel: "Nueva contraseña (mínimo 8 caracteres, máximo 72 bytes UTF-8)",
+      inputValidator: (value) => errorPasswordNueva(value) || null,
       showCancelButton: true,
       confirmButtonText: "Resetear",
       confirmButtonColor: "#16223f",
