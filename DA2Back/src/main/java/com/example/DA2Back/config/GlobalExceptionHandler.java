@@ -176,6 +176,18 @@ public class GlobalExceptionHandler {
         return buildError(HttpStatus.UNAUTHORIZED, ex.getMessage());
     }
 
+    @ExceptionHandler(com.example.DA2Back.transportista.excepcion.TransportistaNoDisponibleException.class)
+    public ResponseEntity<Map<String, Object>> handleTransportistaNoDisponible(RuntimeException ex) {
+        log.warn("Transportista externo no disponible: {}", ex.getMessage());
+        return buildError(HttpStatus.SERVICE_UNAVAILABLE,
+                "El transportista externo no responde. El pedido no fue creado: reintentá en unos minutos o elegí envío LogiRed.");
+    }
+
+    @ExceptionHandler(com.example.DA2Back.transportista.excepcion.TransportistaRechazoException.class)
+    public ResponseEntity<Map<String, Object>> handleTransportistaRechazo(RuntimeException ex) {
+        return buildError(HttpStatus.UNPROCESSABLE_ENTITY, ex.getMessage());
+    }
+
     /**
      * B3 / SEC-W01: Límite de intentos fallidos alcanzado → 429 Too Many Requests + Retry-After.
      */

@@ -76,6 +76,18 @@ services:
       MAIL_PASSWORD: ${MAIL_PASSWORD:-}
     ports:
       - "${BACKEND_PORT:-8081}:8081"
+  
+  transportista-legado:
+    build: ./transportista-legado
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:${LEGADO_PORT:-8090}:8090"
+# en backend.environment:
+    APP_TRANSPORTISTA_SOAP_HABILITADO: "true"
+    APP_TRANSPORTISTA_SOAP_URL: http://transportista-legado:8090/transportista/envios
+# en backend.depends_on:
+    transportista-legado:
+      condition: service_started
 
   frontend:
     build:

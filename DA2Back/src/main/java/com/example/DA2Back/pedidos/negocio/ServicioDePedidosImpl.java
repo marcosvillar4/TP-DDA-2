@@ -124,8 +124,9 @@ public class ServicioDePedidosImpl implements ServicioDePedidos {
         }
         // Cotizacion del envio (distancia + cantidad de objetos). Se calcula antes de tocar el stock.
         int cantidadObjetos = cantidades.values().stream().mapToInt(Integer::intValue).sum();
+        TipoEnvio tipoEnvio = dto.getTipoEnvio() == null ? TipoEnvio.LOGIRED : dto.getTipoEnvio();
         CotizacionDTO cotizacion = cotizacionService.cotizar(
-                dto.getDepositoId(), dto.getDireccionOrigen(), dto.getDireccionDestino(), cantidadObjetos);
+                dto.getDepositoId(), dto.getDireccionOrigen(), dto.getDireccionDestino(), cantidadObjetos, tipoEnvio);
 
         Pedido pedido = Pedido.builder()
                 .comercioId(comercioId)
@@ -145,12 +146,8 @@ public class ServicioDePedidosImpl implements ServicioDePedidos {
                 .cotizacionEstimada(cotizacion.estimada())
                 .fechaCreacion(LocalDateTime.now())
                 .estado(EstadoPedido.CREADO)
-                .tipoEnvio(dto.getTipoEnvio() == null ? TipoEnvio.LOGIRED : dto.getTipoEnvio())
+                .tipoEnvio(tipoEnvio)
                 .build();
-
-        if (pedido.getTipoEnvio() == TipoEnvio.EXTERNO) {
-            transportistaService.asignarParaPedido(pedido);
-        }
 
         if (dto.getDetalles() != null && !dto.getDetalles().isEmpty()) {
             for (DetallePedidoDTO d : dto.getDetalles()) {
@@ -172,6 +169,9 @@ public class ServicioDePedidosImpl implements ServicioDePedidos {
         }
 
         Pedido guardado = pedidosRepository.save(pedido);
+        if (guardado.getTipoEnvio() == TipoEnvio.EXTERNO) {
+            transportistaService.asignarParaPedido(guardado); // si falla: rollback de pedido y stock
+        }
         registrarHistorial(guardado, EstadoPedido.CREADO);
         return toResponseDTO(guardado);
     }
@@ -199,8 +199,9 @@ public class ServicioDePedidosImpl implements ServicioDePedidos {
             }
         }
         if (objetos > Integer.MAX_VALUE) throw new IllegalArgumentException("Cantidad fuera de rango");
+        TipoEnvio tipoEnvio = dto.getTipoEnvio() == null ? TipoEnvio.LOGIRED : dto.getTipoEnvio();
         return cotizacionService.cotizar(
-                dto.getDepositoId(), dto.getDireccionOrigen(), dto.getDireccionDestino(), (int) objetos);
+                dto.getDepositoId(), dto.getDireccionOrigen(), dto.getDireccionDestino(), (int) objetos, tipoEnvio);
     }
 
     // -------------------------------------------------------------------------
