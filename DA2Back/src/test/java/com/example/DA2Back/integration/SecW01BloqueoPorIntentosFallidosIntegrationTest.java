@@ -2,6 +2,7 @@ package com.example.DA2Back.integration;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -58,9 +59,11 @@ class SecW01BloqueoPorIntentosFallidosIntegrationTest {
                     "La cuenta no debe bloquearse antes del intento " + MAX_INTENTOS);
         }
 
-        // El intento X bloquea la cuenta
+        // El intento X bloquea la cuenta y responde 429 Too Many Requests con Retry-After (B3 / SEC-W01)
         login(email, "incorrecta-final")
-                .andExpect(status().isUnauthorized())
+                .andExpect(status().isTooManyRequests())
+                .andExpect(header().string("Retry-After", "900"))
+                .andExpect(jsonPath("$.status").value(429))
                 .andExpect(jsonPath("$.message").value("La cuenta está bloqueada por intentos fallidos consecutivos"));
         assertEquals(EstadoUsuario.BLOQUEADO, estadoDe(email),
                 "SEC-W01: tras " + MAX_INTENTOS + " intentos fallidos la cuenta debe quedar BLOQUEADA");
@@ -86,7 +89,7 @@ class SecW01BloqueoPorIntentosFallidosIntegrationTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.token").isNotEmpty());
 
-        // X-1 nuevos fallos no alcanzan para bloquear (el contador volvió a cero)
+        // X-1 nuevos fallos no alcanzan para bloquear (el contador volviÃ³ a cero)
         for (int i = 1; i < MAX_INTENTOS; i++) {
             login(email, "incorrecta-bis-" + i).andExpect(status().isUnauthorized());
         }
@@ -104,9 +107,12 @@ class SecW01BloqueoPorIntentosFallidosIntegrationTest {
         crearUsuario(atacado, "39000003", EstadoUsuario.VALIDADO);
         crearUsuario(otro, "39000004", EstadoUsuario.VALIDADO);
 
-        for (int i = 1; i <= MAX_INTENTOS; i++) {
+        for (int i = 1; i < MAX_INTENTOS; i++) {
             login(atacado, "incorrecta-" + i).andExpect(status().isUnauthorized());
         }
+        login(atacado, "incorrecta-" + MAX_INTENTOS)
+                .andExpect(status().isTooManyRequests())
+                .andExpect(header().string("Retry-After", "900"));
 
         assertEquals(EstadoUsuario.BLOQUEADO, estadoDe(atacado));
         assertEquals(EstadoUsuario.VALIDADO, estadoDe(otro));
@@ -114,19 +120,21 @@ class SecW01BloqueoPorIntentosFallidosIntegrationTest {
     }
 
     @Test
-    @DisplayName("SEC-W01: El email se normaliza (mayúsculas/espacios) al contar intentos fallidos")
+    @DisplayName("SEC-W01: El email se normaliza (mayÃºsculas/espacios) al contar intentos fallidos")
     void secW01_emailSeNormalizaAlContarIntentos() throws Exception {
         String email = "secw01.normaliza@logired.com";
         crearUsuario(email, "39000005", EstadoUsuario.VALIDADO);
 
-        // 3 fallos con el email exacto + 2 con variantes de mayúsculas/espacios: todos suman al mismo contador
+        // 3 fallos con el email exacto + 2 con variantes de mayÃºsculas/espacios: todos suman al mismo contador
         login(email, "incorrecta").andExpect(status().isUnauthorized());
         login(email, "incorrecta").andExpect(status().isUnauthorized());
         login(email, "incorrecta").andExpect(status().isUnauthorized());
         assertEquals(EstadoUsuario.VALIDADO, estadoDe(email));
 
         login(" " + email.toUpperCase() + " ", "incorrecta").andExpect(status().isUnauthorized());
-        login(email.toUpperCase(), "incorrecta").andExpect(status().isUnauthorized());
+        login(email.toUpperCase(), "incorrecta")
+                .andExpect(status().isTooManyRequests())
+                .andExpect(header().string("Retry-After", "900"));
 
         assertEquals(EstadoUsuario.BLOQUEADO, estadoDe(email));
     }
