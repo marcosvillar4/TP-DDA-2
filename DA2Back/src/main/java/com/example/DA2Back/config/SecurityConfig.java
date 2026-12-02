@@ -100,7 +100,9 @@ public class SecurityConfig {
                 // ───────── Usuarios ─────────
                 .requestMatchers("/usuarios/admin/**").hasRole(ADMIN)
                 .requestMatchers(GET, "/usuarios/me").authenticated()
+                .requestMatchers(PATCH, "/usuarios/me").authenticated()
                 .requestMatchers(PATCH, "/usuarios/me/tema").authenticated()
+                .requestMatchers(PATCH, "/usuarios/me/password").authenticated()
 
                 // ───────── Comercios ─────────
                 .requestMatchers(GET, "/comercios/me").hasAnyRole(ADMIN, COMERCIO)

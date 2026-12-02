@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import Swal from "sweetalert2";
 import { loginRequest } from "../api/authApi";
+import { guardarSesionLogin } from "../api/session";
 
 export function useLogin() {
   const [email, setEmail] = useState("");
@@ -27,21 +28,7 @@ export function useLogin() {
     try {
       const data = await loginRequest({ email, password });
 
-      localStorage.setItem("logired_token", data.token);
-      if (data.refreshToken) {
-        localStorage.setItem("logired_refresh_token", data.refreshToken);
-      }
-      localStorage.setItem(
-        "logired_user",
-        JSON.stringify({
-          id: data.id,
-          nombre: data.nombre,
-          apellido: data.apellido,
-          email: data.email,
-          rol: data.rol,
-          tema: data.tema,
-        })
-      );
+      guardarSesionLogin(data);
 
       setUser(data);
       

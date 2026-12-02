@@ -1,4 +1,4 @@
-import { request } from "./httpClient";
+import { request } from "./httpClient.js";
 const API_BASE_URL = "http://localhost:8081/usuarios";
 
 export function getUsuariosAdmin() {
@@ -106,9 +106,26 @@ export function getMiUsuario() {
   return request("/usuarios/me");
 }
 
+export function actualizarMiPerfil(cambios) {
+  return request("/usuarios/me", {
+    method: "PATCH",
+    body: JSON.stringify(cambios),
+  });
+}
+
 export function actualizarMiTema(tema) {
   return request("/usuarios/me/tema", {
     method: "PATCH",
     body: JSON.stringify({ tema }),
+  });
+}
+
+export function actualizarMiPassword(cambios) {
+  return request("/usuarios/me/password", {
+    method: "PATCH",
+    body: JSON.stringify(cambios),
+    expectedStatus: 204,
+    // No repetir una operacion sensible automaticamente. Un 401 exige nuevo login.
+    retryUnauthorized: false,
   });
 }

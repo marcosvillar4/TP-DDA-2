@@ -7,6 +7,7 @@ import java.security.SecureRandom;
 import java.time.Instant;
 import java.util.Base64;
 import java.util.HexFormat;
+import java.util.Objects;
 
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
@@ -15,8 +16,8 @@ import org.springframework.transaction.annotation.Transactional;
 import com.example.DA2Back.Seguridad.dato.RefreshToken;
 import com.example.DA2Back.Seguridad.dato.RefreshTokenRepository;
 import com.example.DA2Back.Seguridad.dato.Usuario;
-import com.example.DA2Back.Seguridad.dato.UsuarioRepository;
 import com.example.DA2Back.Seguridad.excepcion.RefreshTokenInvalidoException;
+import com.example.DA2Back.Seguridad.excepcion.CredencialesModificadasException;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -39,7 +40,7 @@ public class RefreshTokenService {
     private static final String MENSAJE_INVALIDO = "Refresh token inválido, revocado o vencido";
 
     private final RefreshTokenRepository refreshTokenRepository;
-    private final UsuarioRepository usuarioRepository;
+    private final BloqueoCredencialesService bloqueos;
 
     /** Vigencia del refresh token en ms (default: 7 días). */
     @Value("${jwt.refresh-expiration:604800000}")
@@ -50,6 +51,29 @@ public class RefreshTokenService {
 
     @Transactional
     public String emitir(Usuario usuario) {
+        // Capturar antes del refresh del principal gestionado por JPA/OSIV.
+        return emitirParaLogin(usuario.getId(), usuario.getPassword()).nuevoRefreshToken();
+    }
+
+    /** Revalida bajo lock la credencial verificada por AuthenticationManager.
+     * Si el cambio gano la carrera, no emite una sesion con el hash anterior.
+     */
+    @Transactional
+    public Rotacion emitirParaLogin(Long usuarioId, String hashAutenticado) {
+        Usuario actual;
+        try {
+            actual = bloqueos.porId(usuarioId);
+        } catch (com.example.DA2Back.Seguridad.excepcion.RecursoNoEncontradoException ex) {
+            throw new CredencialesModificadasException();
+        }
+        if (hashAutenticado == null || !Objects.equals(hashAutenticado, actual.getPassword())
+                || !actual.isEnabled() || !actual.isAccountNonLocked()) {
+            throw new CredencialesModificadasException();
+        }
+        return new Rotacion(actual, crearToken(actual));
+    }
+
+    private String crearToken(Usuario usuario) {
         String tokenPlano = generarTokenAleatorio();
         Instant ahora = Instant.now();
 
@@ -70,8 +94,16 @@ public class RefreshTokenService {
      */
     @Transactional(noRollbackFor = RefreshTokenInvalidoException.class)
     public Rotacion rotar(String tokenPlano) {
-        if (tokenPlano != null) tokenPlano = tokenPlano.trim();
-        RefreshToken actual = buscarPorTokenPlano(tokenPlano);
+        String h = hashValido(tokenPlano);
+        Long usuarioId = refreshTokenRepository.findUsuarioIdByTokenHash(h)
+                .orElseThrow(() -> new RefreshTokenInvalidoException(MENSAJE_INVALIDO));
+        Usuario usuario;
+        try {
+            usuario = bloqueos.porId(usuarioId);
+        } catch (com.example.DA2Back.Seguridad.excepcion.RecursoNoEncontradoException ex) {
+            throw new RefreshTokenInvalidoException(MENSAJE_INVALIDO);
+        }
+        RefreshToken actual = bloqueos.token(h);
 
         if (actual.isRevocado()) {
             int revocados = refreshTokenRepository.revocarTodosDelUsuario(actual.getUsuarioId());
@@ -84,9 +116,6 @@ public class RefreshTokenService {
             throw new RefreshTokenInvalidoException(MENSAJE_INVALIDO);
         }
 
-        Usuario usuario = usuarioRepository.findById(actual.getUsuarioId())
-                .orElseThrow(() -> new RefreshTokenInvalidoException(MENSAJE_INVALIDO));
-
         if (!usuario.isEnabled() || !usuario.isAccountNonLocked()) {
             // La cuenta fue bloqueada/dada de baja después del login.
             refreshTokenRepository.revocarTodosDelUsuario(usuario.getId());
@@ -94,7 +123,7 @@ public class RefreshTokenService {
         }
 
         actual.setRevocado(true);
-        return new Rotacion(usuario, emitir(usuario));
+        return new Rotacion(usuario, crearToken(usuario));
     }
 
     /**
@@ -104,24 +133,32 @@ public class RefreshTokenService {
     @Transactional
     public void revocar(String tokenPlano) {
         if (tokenPlano == null || tokenPlano.isBlank()) return;
-        tokenPlano = tokenPlano.trim();
-        refreshTokenRepository.findByTokenHash(hash(tokenPlano))
-                .ifPresent(token -> token.setRevocado(true));
+        String h = hash(tokenPlano.trim());
+        refreshTokenRepository.findUsuarioIdByTokenHash(h).ifPresent(id -> {
+            try {
+                bloqueos.porId(id);
+            } catch (com.example.DA2Back.Seguridad.excepcion.RecursoNoEncontradoException ex) {
+                return;
+            }
+            bloqueos.token(h).setRevocado(true);
+        });
+    }
+
+    /** Misma exclusion por usuario que login, refresh y cambio administrativo/propio. */
+    @Transactional
+    public void revocarTodos(Long usuarioId) {
+        bloqueos.porId(usuarioId);
+        refreshTokenRepository.revocarTodosDelUsuario(usuarioId);
     }
 
     // -------------------------------------------------------------------------
 
-    private RefreshToken buscarPorTokenPlano(String tokenPlano) {
+    private String hashValido(String tokenPlano) {
         if (tokenPlano == null || tokenPlano.isBlank()) {
             log.warn("Intento de refresh con token nulo o en blanco");
             throw new RefreshTokenInvalidoException(MENSAJE_INVALIDO);
         }
-        String h = hash(tokenPlano.trim());
-        return refreshTokenRepository.findByTokenHash(h)
-                .orElseThrow(() -> {
-                    log.warn("No se encontró ningún refresh token para el hash {}", h);
-                    return new RefreshTokenInvalidoException(MENSAJE_INVALIDO);
-                });
+        return hash(tokenPlano.trim());
     }
 
     private static String generarTokenAleatorio() {

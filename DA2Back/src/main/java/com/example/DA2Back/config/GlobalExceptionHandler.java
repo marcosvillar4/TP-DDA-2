@@ -6,6 +6,7 @@ import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
@@ -28,6 +29,20 @@ import java.util.stream.Collectors;
 public class GlobalExceptionHandler {
 
     private static final Logger log = LoggerFactory.getLogger(GlobalExceptionHandler.class);
+
+    @ExceptionHandler(CambioPasswordInvalidoException.class)
+    public ResponseEntity<Map<String, Object>> handleCambioPassword(CambioPasswordInvalidoException ex) {
+        return ResponseEntity.badRequest().body(Map.of("status", 400, "code", ex.getCodigo(),
+                "message", ex.getMessage()));
+    }
+
+    /** JSON mal formado, campos no permitidos o null explicito rechazado por el DTO. */
+    @ExceptionHandler(HttpMessageNotReadableException.class)
+    public ResponseEntity<Map<String, Object>> handleUnreadableBody(HttpMessageNotReadableException ex) {
+        // No devolver el contenido del body ni los valores incluidos en la excepcion.
+        return buildError(HttpStatus.BAD_REQUEST,
+                "El cuerpo JSON contiene campos no permitidos o valores inválidos");
+    }
 
     /**
      * Falla de @Valid en el body (ej. registro con campos faltantes) → 400.
@@ -121,7 +136,8 @@ public class GlobalExceptionHandler {
     public ResponseEntity<Map<String, Object>> handleDataIntegrity(
             DataIntegrityViolationException ex) {
 
-        log.warn("Error de integridad al persistir datos. Causa: {}", obtenerCausaRaiz(ex));
+        // Los detalles del driver pueden contener parametros sensibles (incluidos hashes).
+        log.warn("Error de integridad al persistir datos; detalles omitidos");
 
         return buildError(
                 HttpStatus.INTERNAL_SERVER_ERROR,
@@ -218,16 +234,4 @@ public class GlobalExceptionHandler {
         ));
     }
 
-    private String obtenerCausaRaiz(Throwable ex) {
-
-        Throwable actual = ex;
-
-        while (actual.getCause() != null) {
-            actual = actual.getCause();
-        }
-
-        return actual.getMessage() != null
-                ? actual.getMessage()
-                : actual.getClass().getSimpleName();
-    }
 }
