@@ -54,6 +54,7 @@ public class ControlIntentosLoginService {
     private final UsuarioRepository usuarioRepository;
     private final ResolverEstadoUsuario resolverEstadoUsuario;
     private final NotificacionService notificacionService;
+    private final BloqueoCredencialesService bloqueoCredenciales;
 
     public long getRetryAfterSeconds() {
         return retryAfterSeconds;
@@ -63,6 +64,7 @@ public class ControlIntentosLoginService {
      * Registra un intento de login fallido para el email dado.
      * Si se alcanza el umbral maximo, bloquea la cuenta automaticamente.
      */
+    @org.springframework.transaction.annotation.Transactional
     public boolean registrarIntentoFallido(String email) {
         String clave = normalizar(email);
 
@@ -97,7 +99,8 @@ public class ControlIntentosLoginService {
     }
 
     private void bloquearCuenta(String email) {
-        usuarioRepository.findByEmail(email).ifPresent(usuario -> {
+        try {
+            var usuario = bloqueoCredenciales.porEmail(email);
             try {
                 resolverEstadoUsuario.resolver(usuario.getEstado()).bloquear(usuario);
                 usuarioRepository.save(usuario);
@@ -110,7 +113,9 @@ public class ControlIntentosLoginService {
                 log.info("No se pudo bloquear automaticamente a '{}': {}",
                         enmascararEmail(email), ex.getMessage());
             }
-        });
+        } catch (com.example.DA2Back.Seguridad.excepcion.RecursoNoEncontradoException ex) {
+            // No crear cuentas ni revelar si el correo existe.
+        }
     }
 
     private String normalizar(String email) {

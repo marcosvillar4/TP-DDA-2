@@ -3,6 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { Bell, LogOut } from "lucide-react";
 import { getCantidadNotificacionesNoLeidas } from "../../../api/notificacionesApi";
 import { logoutRequest } from "../../../api/authApi";
+import { limpiarSesionLocal } from "../../../api/session";
 import { ROLE_LABELS } from "../navConfig";
 import { aplicarTema } from "../../theme/tema"
 import "../styles/Topbar.css";
@@ -36,13 +37,14 @@ export function Topbar({ user, title }) {
   }, []);
 
   async function handleLogout() {
-    const refreshToken = localStorage.getItem("logired_refresh_token");
-    localStorage.removeItem("logired_refresh_token");
-    await logoutRequest(refreshToken);
-    localStorage.removeItem("logired_token");
-    localStorage.removeItem("logired_user");
+    let refreshToken;
+    try { refreshToken = localStorage.getItem("logired_refresh_token"); }
+    catch { /* Aun si no se puede leer, intentar cerrar la sesion local. */ }
+    // Invalidar inmediatamente la sesion, antes de esperar la red.
+    limpiarSesionLocal();
     aplicarTema("CLARO");
     navigate("/");
+    await logoutRequest(refreshToken);
   }
 
   return (

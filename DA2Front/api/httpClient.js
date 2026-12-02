@@ -1,47 +1,64 @@
-import { refreshTokenRequest } from "./authApi";
+import { refreshTokenRequest } from "./authApi.js";
+import { capturarSesion, exigirSesion, limpiarSesionLocal } from "./session.js";
 
-const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || "http://localhost:8081";
+const API_BASE_URL = import.meta.env?.VITE_API_BASE_URL || "http://localhost:8081";
+let renovacionPendiente = null;
 
-function getAuthHeaders() {
-  const token = localStorage.getItem("logired_token");
-  return {
-    "Content-Type": "application/json",
-    ...(token ? { Authorization: `Bearer ${token}` } : {}),
-  };
+async function renovarSesion(sesion, refreshToken) {
+  exigirSesion(sesion);
+  if (renovacionPendiente?.contexto === sesion.contexto && renovacionPendiente.token === refreshToken) {
+    return renovacionPendiente.promesa;
+  }
+  const promesa = (async () => {
+    const refreshed = await refreshTokenRequest(refreshToken);
+    const actual = exigirSesion(sesion);
+    if (actual.refresh !== refreshToken) throw new Error("La credencial de renovación cambió durante la solicitud.");
+    if (!refreshed?.token || !refreshed?.refreshToken) throw new Error("El servidor no confirmó la renovación.");
+    localStorage.setItem("logired_token", refreshed.token);
+    localStorage.setItem("logired_refresh_token", refreshed.refreshToken);
+  })();
+  renovacionPendiente = { contexto: sesion.contexto, token: refreshToken, promesa };
+  try { await promesa; }
+  finally { if (renovacionPendiente?.promesa === promesa) renovacionPendiente = null; }
 }
 
-export async function request(path, options = {}, _retried = false) {
+export async function request(path, options = {}) {
+  return enviar(path, options, capturarSesion(), false);
+}
+
+async function enviar(path, options, sesion, reintentada) {
+  const { expectedStatus, retryUnauthorized = true, ...fetchOptions } = options;
+  const antes = exigirSesion(sesion);
   let response;
   try {
     response = await fetch(`${API_BASE_URL}${path}`, {
-      ...options,
+      ...fetchOptions,
       headers: {
-        ...getAuthHeaders(),
+        "Content-Type": "application/json",
+        ...(antes.token ? { Authorization: `Bearer ${antes.token}` } : {}),
         ...(options.headers || {}),
       },
     });
   } catch {
-    throw new Error(
-      "No se pudo conectar con el servidor. Verificá que el backend esté corriendo en localhost:8081."
-    );
+    exigirSesion(sesion);
+    throw new Error("No se pudo conectar con el servidor. Verificá que el backend esté corriendo en localhost:8081.");
   }
 
-  // SEC-W03: si el access token expiró (401) e intentamos renovar con el refresh token
-  if (response.status === 401 && !_retried) {
-    const refreshToken = localStorage.getItem("logired_refresh_token");
-    if (refreshToken) {
+  const actual = exigirSesion(sesion);
+  if (response.status === 401 && !reintentada && retryUnauthorized) {
+    // Otro request de la misma sesion ya pudo renovar mientras llegaba este 401.
+    if (actual.token && actual.token !== antes.token) return enviar(path, options, sesion, true);
+    if (actual.refresh) {
       try {
-        const refreshed = await refreshTokenRequest(refreshToken);
-        localStorage.setItem("logired_token", refreshed.token);
-        if (refreshed.refreshToken) {
-          localStorage.setItem("logired_refresh_token", refreshed.refreshToken);
-        }
-        return request(path, options, true);
-      } catch {
-        localStorage.removeItem("logired_token");
-        localStorage.removeItem("logired_refresh_token");
-        localStorage.removeItem("logired_user");
+        await renovarSesion(sesion, actual.refresh);
+      } catch (error) {
+        if (error.code === "SESSION_CHANGED") throw error;
+        exigirSesion(sesion);
+        limpiarSesionLocal({ usuarioId: sesion.usuarioId, contextoEsperado: sesion.contexto });
+        throw Object.assign(new Error("La sesión venció. Iniciá sesión nuevamente."), { status: 401 });
       }
+      exigirSesion(sesion);
+      return enviar(path, options, sesion, true);
     }
   }
 
@@ -50,14 +67,14 @@ export async function request(path, options = {}, _retried = false) {
     try {
       const body = await response.json();
       if (body?.message) message = body.message;
-    } catch {
-      // La respuesta no trae un cuerpo JSON con detalle del error.
-    }
-    const error = new Error(message);
-    error.status = response.status;
-    throw error;
+    } catch { /* No volcar cuerpos ni errores de parsing. */ }
+    exigirSesion(sesion);
+    throw Object.assign(new Error(message), { status: response.status });
   }
-
+  if (expectedStatus !== undefined && response.status !== expectedStatus) {
+    throw new Error("El servidor no confirmó la operación con la respuesta esperada.");
+  }
   const text = await response.text();
+  exigirSesion(sesion);
   return text ? JSON.parse(text) : null;
 }

@@ -5,7 +5,6 @@ import com.example.DA2Back.Seguridad.dato.RefreshToken;
 import com.example.DA2Back.Seguridad.dato.RefreshTokenRepository;
 import com.example.DA2Back.Seguridad.dato.Rol;
 import com.example.DA2Back.Seguridad.dato.Usuario;
-import com.example.DA2Back.Seguridad.dato.UsuarioRepository;
 import com.example.DA2Back.Seguridad.excepcion.RefreshTokenInvalidoException;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -41,13 +40,13 @@ import static org.mockito.Mockito.when;
 class RefreshTokenServiceTest {
 
     @Mock private RefreshTokenRepository refreshTokenRepository;
-    @Mock private UsuarioRepository usuarioRepository;
+    @Mock private BloqueoCredencialesService bloqueos;
 
     private RefreshTokenService service;
 
     @BeforeEach
     void setUp() {
-        service = new RefreshTokenService(refreshTokenRepository, usuarioRepository);
+        service = new RefreshTokenService(refreshTokenRepository, bloqueos);
         ReflectionTestUtils.setField(service, "refreshExpirationMs", 60_000L);
         when(refreshTokenRepository.save(any(RefreshToken.class))).thenAnswer(i -> i.getArgument(0));
     }
@@ -58,6 +57,7 @@ class RefreshTokenServiceTest {
     @DisplayName("Emitir devuelve un token aleatorio de 256 bits y persiste SOLO su hash con la vigencia configurada")
     void emitir() {
         Instant antes = Instant.now();
+        when(bloqueos.porId(7L)).thenReturn(usuario(7L, EstadoUsuario.VALIDADO));
 
         String token = service.emitir(usuario(7L, EstadoUsuario.VALIDADO));
         String otro = service.emitir(usuario(7L, EstadoUsuario.VALIDADO));
@@ -91,7 +91,7 @@ class RefreshTokenServiceTest {
     void rotar_invalidos() {
         assertThrows(RefreshTokenInvalidoException.class, () -> service.rotar(null));
         assertThrows(RefreshTokenInvalidoException.class, () -> service.rotar("   "));
-        when(refreshTokenRepository.findByTokenHash(anyString())).thenReturn(Optional.empty());
+        when(refreshTokenRepository.findUsuarioIdByTokenHash(anyString())).thenReturn(Optional.empty());
         assertThrows(RefreshTokenInvalidoException.class, () -> service.rotar("desconocido"));
         verify(refreshTokenRepository, never()).revocarTodosDelUsuario(anyLong());
     }
@@ -100,7 +100,9 @@ class RefreshTokenServiceTest {
     @DisplayName("Reuso de un token YA revocado: se revocan todas las sesiones del usuario y se rechaza")
     void rotar_reuso() {
         RefreshToken revocado = token(7L, true, Instant.now().plusSeconds(60));
-        when(refreshTokenRepository.findByTokenHash(RefreshTokenService.hash("t"))).thenReturn(Optional.of(revocado));
+        when(refreshTokenRepository.findUsuarioIdByTokenHash(RefreshTokenService.hash("t"))).thenReturn(Optional.of(7L));
+        when(bloqueos.token(RefreshTokenService.hash("t"))).thenReturn(revocado);
+        when(bloqueos.porId(7L)).thenReturn(usuario(7L, EstadoUsuario.VALIDADO));
 
         assertThrows(RefreshTokenInvalidoException.class, () -> service.rotar("t"));
 
@@ -111,7 +113,9 @@ class RefreshTokenServiceTest {
     @DisplayName("Token vencido: se marca revocado y se rechaza, sin emitir uno nuevo")
     void rotar_vencido() {
         RefreshToken vencido = token(7L, false, Instant.now().minusSeconds(1));
-        when(refreshTokenRepository.findByTokenHash(RefreshTokenService.hash("t"))).thenReturn(Optional.of(vencido));
+        when(refreshTokenRepository.findUsuarioIdByTokenHash(RefreshTokenService.hash("t"))).thenReturn(Optional.of(7L));
+        when(bloqueos.token(RefreshTokenService.hash("t"))).thenReturn(vencido);
+        when(bloqueos.porId(7L)).thenReturn(usuario(7L, EstadoUsuario.VALIDADO));
 
         assertThrows(RefreshTokenInvalidoException.class, () -> service.rotar("t"));
 
@@ -123,8 +127,10 @@ class RefreshTokenServiceTest {
     @DisplayName("Rotar con el usuario inexistente -> RefreshTokenInvalido")
     void rotar_usuarioInexistente() {
         RefreshToken vigente = token(7L, false, Instant.now().plusSeconds(60));
-        when(refreshTokenRepository.findByTokenHash(RefreshTokenService.hash("t"))).thenReturn(Optional.of(vigente));
-        when(usuarioRepository.findById(7L)).thenReturn(Optional.empty());
+        when(refreshTokenRepository.findUsuarioIdByTokenHash(RefreshTokenService.hash("t"))).thenReturn(Optional.of(7L));
+        when(bloqueos.token(RefreshTokenService.hash("t"))).thenReturn(vigente);
+        when(bloqueos.porId(7L)).thenReturn(usuario(7L, EstadoUsuario.VALIDADO));
+        when(bloqueos.porId(7L)).thenThrow(new com.example.DA2Back.Seguridad.excepcion.RecursoNoEncontradoException("Usuario no encontrado"));
 
         assertThrows(RefreshTokenInvalidoException.class, () -> service.rotar("t"));
         assertFalse(vigente.isRevocado());
@@ -134,12 +140,14 @@ class RefreshTokenServiceTest {
     @DisplayName("Cuenta bloqueada o deshabilitada despues del login: se revocan todas las sesiones")
     void rotar_cuentaNoHabilitada() {
         RefreshToken vigente = token(7L, false, Instant.now().plusSeconds(60));
-        when(refreshTokenRepository.findByTokenHash(RefreshTokenService.hash("t"))).thenReturn(Optional.of(vigente));
+        when(refreshTokenRepository.findUsuarioIdByTokenHash(RefreshTokenService.hash("t"))).thenReturn(Optional.of(7L));
+        when(bloqueos.token(RefreshTokenService.hash("t"))).thenReturn(vigente);
+        when(bloqueos.porId(7L)).thenReturn(usuario(7L, EstadoUsuario.VALIDADO));
 
-        when(usuarioRepository.findById(7L)).thenReturn(Optional.of(usuario(7L, EstadoUsuario.BLOQUEADO)));
+        when(bloqueos.porId(7L)).thenReturn(usuario(7L, EstadoUsuario.BLOQUEADO));
         assertThrows(RefreshTokenInvalidoException.class, () -> service.rotar("t"));
 
-        when(usuarioRepository.findById(7L)).thenReturn(Optional.of(usuario(7L, EstadoUsuario.EN_EVALUACION)));
+        when(bloqueos.porId(7L)).thenReturn(usuario(7L, EstadoUsuario.EN_EVALUACION));
         assertThrows(RefreshTokenInvalidoException.class, () -> service.rotar("t"));
 
         verify(refreshTokenRepository, org.mockito.Mockito.times(2)).revocarTodosDelUsuario(7L);
@@ -151,8 +159,10 @@ class RefreshTokenServiceTest {
     void rotar_ok() {
         RefreshToken vigente = token(7L, false, Instant.now().plusSeconds(60));
         Usuario u = usuario(7L, EstadoUsuario.VALIDADO);
-        when(refreshTokenRepository.findByTokenHash(RefreshTokenService.hash("tok"))).thenReturn(Optional.of(vigente));
-        when(usuarioRepository.findById(7L)).thenReturn(Optional.of(u));
+        when(refreshTokenRepository.findUsuarioIdByTokenHash(RefreshTokenService.hash("tok"))).thenReturn(Optional.of(7L));
+        when(bloqueos.token(RefreshTokenService.hash("tok"))).thenReturn(vigente);
+        when(bloqueos.porId(7L)).thenReturn(usuario(7L, EstadoUsuario.VALIDADO));
+        when(bloqueos.porId(7L)).thenReturn(u);
 
         RefreshTokenService.Rotacion res = service.rotar("  tok  ");
 
@@ -171,9 +181,9 @@ class RefreshTokenServiceTest {
     void revocar_sinEfecto() {
         service.revocar(null);
         service.revocar("  ");
-        verify(refreshTokenRepository, never()).findByTokenHash(anyString());
+        verify(refreshTokenRepository, never()).findUsuarioIdByTokenHash(anyString());
 
-        when(refreshTokenRepository.findByTokenHash(anyString())).thenReturn(Optional.empty());
+        when(refreshTokenRepository.findUsuarioIdByTokenHash(anyString())).thenReturn(Optional.empty());
         service.revocar("desconocido");
         verify(refreshTokenRepository, never()).save(any());
     }
@@ -182,7 +192,9 @@ class RefreshTokenServiceTest {
     @DisplayName("Revocar marca el token como revocado (tolera espacios)")
     void revocar_ok() {
         RefreshToken t = token(7L, false, Instant.now().plusSeconds(60));
-        when(refreshTokenRepository.findByTokenHash(RefreshTokenService.hash("tok"))).thenReturn(Optional.of(t));
+        when(refreshTokenRepository.findUsuarioIdByTokenHash(RefreshTokenService.hash("tok"))).thenReturn(Optional.of(7L));
+        when(bloqueos.token(RefreshTokenService.hash("tok"))).thenReturn(t);
+        when(bloqueos.porId(7L)).thenReturn(usuario(7L, EstadoUsuario.VALIDADO));
 
         service.revocar(" tok ");
 
@@ -197,6 +209,6 @@ class RefreshTokenServiceTest {
     }
 
     private Usuario usuario(Long id, EstadoUsuario estado) {
-        return Usuario.builder().id(id).rol(Rol.COMERCIO).estado(estado).email("u@mail.com").build();
+        return Usuario.builder().id(id).rol(Rol.COMERCIO).estado(estado).email("u@mail.com").password("hash-ficticio").build();
     }
 }

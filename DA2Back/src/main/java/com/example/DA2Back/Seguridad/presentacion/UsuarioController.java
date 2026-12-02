@@ -13,8 +13,10 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.example.DA2Back.Seguridad.dto.ActualizarTemaDTO;
+import com.example.DA2Back.Seguridad.dto.ActualizarMiPerfilDTO;
 import com.example.DA2Back.Seguridad.dto.ActualizarUsuarioAdminDTO;
 import com.example.DA2Back.Seguridad.dto.CambiarPasswordAdminDTO;
+import com.example.DA2Back.Seguridad.dto.CambiarMiPasswordDTO;
 import com.example.DA2Back.Seguridad.dto.UsuarioResponseDTO;
 import com.example.DA2Back.Seguridad.dto.perfilAdmin.ActualizarPerfilAdminDTO;
 import com.example.DA2Back.Seguridad.dto.perfilAdmin.UsuarioAdminDetalleDTO;
@@ -34,6 +36,13 @@ public class UsuarioController {
     @GetMapping("/me")
     public ResponseEntity<UsuarioResponseDTO> obtenerMiPerfil(Authentication authentication) {
         return ResponseEntity.ok(usuarioService.obtenerPorEmail(authentication.getName()));
+    }
+
+    /** La identidad siempre procede de Spring Security; no se acepta un ID en el body. */
+    @PatchMapping("/me")
+    public ResponseEntity<UsuarioResponseDTO> actualizarMiPerfil(
+            Authentication authentication, @Valid @RequestBody ActualizarMiPerfilDTO dto) {
+        return ResponseEntity.ok(usuarioService.actualizarMiPerfil(authentication.getName(), dto));
     }
 
     /** Cambia la preferencia de tema (claro/oscuro) del usuario autenticado. */
@@ -73,6 +82,14 @@ public class UsuarioController {
             @PathVariable Long id,
             @Valid @RequestBody CambiarPasswordAdminDTO dto) {
         usuarioService.resetearPasswordAdmin(id, dto);
+        return ResponseEntity.noContent().build();
+    }
+
+    /** Reautenticacion de la cuenta propia; nunca recibe el ID de otro usuario. */
+    @PatchMapping("/me/password")
+    public ResponseEntity<Void> cambiarMiPassword(Authentication authentication,
+            @Valid @RequestBody CambiarMiPasswordDTO dto) {
+        usuarioService.cambiarMiPassword(authentication.getName(), dto);
         return ResponseEntity.noContent().build();
     }
 

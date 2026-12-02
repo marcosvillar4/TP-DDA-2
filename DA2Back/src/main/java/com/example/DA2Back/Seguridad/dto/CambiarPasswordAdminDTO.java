@@ -1,13 +1,12 @@
 package com.example.DA2Back.Seguridad.dto;
 
-import jakarta.validation.constraints.NotBlank;
-import jakarta.validation.constraints.Size;
+import com.example.DA2Back.Seguridad.validacion.PasswordNueva;
 import lombok.Getter;
 import lombok.Setter;
 
 @Getter
 @Setter
 public class CambiarPasswordAdminDTO {
-    @NotBlank @Size(min = 8)
+    @PasswordNueva
     private String passwordNuevo;
 }
