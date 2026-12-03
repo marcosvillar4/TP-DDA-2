@@ -1,0 +1,8 @@
+# Hallazgos de gitleaks aceptados, UNO POR LINEA (fingerprint = commit:archivo:regla:linea).
+# Cada entrada exige justificacion. Si un hallazgo es una credencial real NO va aqui:
+# se rota la credencial y se purga del historial (ver .gitleaks.toml).
+
+# Valor de ejemplo del perfil "dev" (jwt.secret con la clave de demostracion publica que hoy sigue
+# siendo el valor por defecto de application-dev.properties). No protege ningun entorno real:
+# docker-compose y produccion exigen JWT_SECRET propio. Revisado el 2026-12-03.
+8d75e29a1069ef95850748b8410960060852af99:DA2Back/src/main/resources/application-dev.properties:generic-api-key:12

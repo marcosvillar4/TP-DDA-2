@@ -188,8 +188,6 @@ public class DevDataSeeder implements CommandLineRunner {
             if (sembrarRepartidor(seed, hash)) repartidoresNuevos++;
         }
         sembrarTransportistas();
-        log.info("Datos de prueba: {} comercios y {} repartidores nuevos (clave de todas las cuentas: {})",
-                comerciosNuevos, repartidoresNuevos, PASSWORD);
         log.info("Datos de prueba: {} comercios y {} repartidores nuevos",
                 comerciosNuevos, repartidoresNuevos);
     }
