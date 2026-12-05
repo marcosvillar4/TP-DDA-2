@@ -1,6 +1,7 @@
 package com.example.DA2Back.inventario.negocio;
 
 import java.util.List;
+import java.util.NoSuchElementException;
 
 import org.springframework.stereotype.Service;
 
@@ -33,7 +34,7 @@ public class InventarioService implements IInventario {
         }
 
         return inventarioRepository.findById(id)
-                .orElseThrow(() -> new RuntimeException(
+                .orElseThrow(() -> new NoSuchElementException(
                         "No se encontró el inventario con ID: " + id
                 ));
     }
@@ -48,7 +49,7 @@ public class InventarioService implements IInventario {
         }
 
         return inventarioRepository.findByComercioId(comercioId)
-                .orElseThrow(() -> new RuntimeException(
+                .orElseThrow(() -> new NoSuchElementException(
                         "No se encontró un inventario para el comercio con ID: "
                                 + comercioId
                 ));
@@ -69,7 +70,7 @@ public class InventarioService implements IInventario {
         }
 
         if (inventarioRepository.findByComercioId(comercioId).isPresent()) {
-            throw new RuntimeException(
+            throw new IllegalStateException(
                     "El comercio ya posee un inventario"
             );
         }

@@ -1,0 +1,448 @@
+{
+    "root_group": {
+        "name": "",
+        "path": "",
+        "id": "d41d8cd98f00b204e9800998ecf8427e",
+        "groups": {
+            "comercio": {
+                "path": "::comercio",
+                "id": "b3fca2ff4712c0d32fc70248a53bf548",
+                "groups": {},
+                "checks": {
+                    "GET /usuarios/me 200": {
+                        "passes": 7877,
+                        "fails": 0,
+                        "name": "GET /usuarios/me 200",
+                        "path": "::comercio::GET /usuarios/me 200",
+                        "id": "db1a59f02e4484e9fee985d1ab45b0e9"
+                    },
+                    "GET /productos/comercio 200": {
+                        "name": "GET /productos/comercio 200",
+                        "path": "::comercio::GET /productos/comercio 200",
+                        "id": "0dc49995f3ab06ad95f4c9ddf64ad5f3",
+                        "passes": 7877,
+                        "fails": 0
+                    },
+                    "GET /api/pedidos 200": {
+                        "path": "::comercio::GET /api/pedidos 200",
+                        "id": "34b270e4e620931de7b9abc4f5fccff6",
+                        "passes": 7877,
+                        "fails": 0,
+                        "name": "GET /api/pedidos 200"
+                    },
+                    "GET /items-inventario/alertas-stock 200": {
+                        "name": "GET /items-inventario/alertas-stock 200",
+                        "path": "::comercio::GET /items-inventario/alertas-stock 200",
+                        "id": "b28b14777842a074c0e855efc5437753",
+                        "passes": 7877,
+                        "fails": 0
+                    }
+                },
+                "name": "comercio"
+            },
+            "admin": {
+                "name": "admin",
+                "path": "::admin",
+                "id": "709a116e5cdb940511c39cfb09b44164",
+                "groups": {},
+                "checks": {
+                    "GET /comercios 200": {
+                        "fails": 0,
+                        "name": "GET /comercios 200",
+                        "path": "::admin::GET /comercios 200",
+                        "id": "4a8f6a753127429d0216b21ed518a813",
+                        "passes": 7877
+                    },
+                    "GET /repartidores 200": {
+                        "name": "GET /repartidores 200",
+                        "path": "::admin::GET /repartidores 200",
+                        "id": "f6f21c8bb87499a40c69ca6c0f3c4196",
+                        "passes": 7877,
+                        "fails": 0
+                    }
+                }
+            },
+            "seguridad": {
+                "path": "::seguridad",
+                "id": "108a1accdb12667c70e96ec098e25f80",
+                "groups": {},
+                "checks": {
+                    "sin token -> 401": {
+                        "fails": 0,
+                        "name": "sin token -> 401",
+                        "path": "::seguridad::sin token -> 401",
+                        "id": "cb4f5d038df94b9428e1d2c05dbe5954",
+                        "passes": 7877
+                    }
+                },
+                "name": "seguridad"
+            },
+            "critico: cotizar": {
+                "name": "critico: cotizar",
+                "path": "::critico: cotizar",
+                "id": "42b084cc21f134d4e711a3c9d8453085",
+                "groups": {},
+                "checks": {
+                    "POST /api/pedidos/cotizar 200": {
+                        "name": "POST /api/pedidos/cotizar 200",
+                        "path": "::critico: cotizar::POST /api/pedidos/cotizar 200",
+                        "id": "932798606f207039dbe355ddcd792750",
+                        "passes": 759,
+                        "fails": 0
+                    },
+                    "cotizar: costoTotal > 0": {
+                        "fails": 0,
+                        "name": "cotizar: costoTotal > 0",
+                        "path": "::critico: cotizar::cotizar: costoTotal > 0",
+                        "id": "96dfa6b2003002ca73a361139856b0b0",
+                        "passes": 759
+                    }
+                }
+            },
+            "critico: crear pedido": {
+                "name": "critico: crear pedido",
+                "path": "::critico: crear pedido",
+                "id": "e1438e93850c937b11df408b49f84ca9",
+                "groups": {},
+                "checks": {
+                    "POST /api/pedidos 201": {
+                        "name": "POST /api/pedidos 201",
+                        "path": "::critico: crear pedido::POST /api/pedidos 201",
+                        "id": "19ac171d87e9caf5bc1e3a011ac5c424",
+                        "passes": 759,
+                        "fails": 0
+                    },
+                    "crear: estado CREADO": {
+                        "passes": 759,
+                        "fails": 0,
+                        "name": "crear: estado CREADO",
+                        "path": "::critico: crear pedido::crear: estado CREADO",
+                        "id": "093a610b378c8c8000cfee74240e4750"
+                    }
+                }
+            },
+            "critico: consultar pedido": {
+                "name": "critico: consultar pedido",
+                "path": "::critico: consultar pedido",
+                "id": "787e759ce006e1ac0bce7f81e054668d",
+                "groups": {},
+                "checks": {
+                    "GET /api/pedidos/{id} 200": {
+                        "name": "GET /api/pedidos/{id} 200",
+                        "path": "::critico: consultar pedido::GET /api/pedidos/{id} 200",
+                        "id": "4742e2f4b74edc4245df53777394c01f",
+                        "passes": 759,
+                        "fails": 0
+                    },
+                    "consultar: mismo id": {
+                        "passes": 759,
+                        "fails": 0,
+                        "name": "consultar: mismo id",
+                        "path": "::critico: consultar pedido::consultar: mismo id",
+                        "id": "6dd396da59f85f8115dafa07aa2b0bab"
+                    }
+                }
+            },
+            "limpieza: cancelar pedido": {
+                "groups": {},
+                "checks": {
+                    "DELETE cancelar 200": {
+                        "path": "::limpieza: cancelar pedido::DELETE cancelar 200",
+                        "id": "4dc98bbe8d89e86331d9a9b31266b346",
+                        "passes": 759,
+                        "fails": 0,
+                        "name": "DELETE cancelar 200"
+                    }
+                },
+                "name": "limpieza: cancelar pedido",
+                "path": "::limpieza: cancelar pedido",
+                "id": "c567b50cf8026a58e5986254f8b11a62"
+            },
+            "login": {
+                "checks": {
+                    "POST /auth/login 200": {
+                        "name": "POST /auth/login 200",
+                        "path": "::login::POST /auth/login 200",
+                        "id": "7b922d231c052584896a34e707c9ffdf",
+                        "passes": 249,
+                        "fails": 0
+                    }
+                },
+                "name": "login",
+                "path": "::login",
+                "id": "a7d10b3a6c9a385ee254f0dbc7f9c8c9",
+                "groups": {}
+            }
+        },
+        "checks": {}
+    },
+    "metrics": {
+        "http_req_duration{name:productos_comercio}": {
+            "avg": 86.09779945410679,
+            "min": 1.0227,
+            "med": 43.0666,
+            "max": 825.5091,
+            "p(90)": 233.4018800000001,
+            "p(95)": 323.21538,
+            "thresholds": {
+                "p(95)<500": false
+            }
+        },
+        "http_req_duration{name:login}": {
+            "max": 672.2623,
+            "p(90)": 314.0341,
+            "p(95)": 381.94555,
+            "avg": 191.8144003984064,
+            "min": 81.3641,
+            "med": 162.7405,
+            "thresholds": {
+                "p(95)<500": false
+            }
+        },
+        "http_req_duration{name:cotizar}": {
+            "min": 2.3246,
+            "med": 40.1167,
+            "max": 782.6276,
+            "p(90)": 263.77396000000005,
+            "p(95)": 344.75358000000006,
+            "avg": 91.42757075098821,
+            "thresholds": {
+                "p(95)<500": false
+            }
+        },
+        "http_req_receiving": {
+            "min": 0,
+            "med": 0.564,
+            "max": 313.7136,
+            "p(90)": 4.9145099999999955,
+            "p(95)": 10.371155,
+            "avg": 1.875542829026182
+        },
+        "http_req_duration{name:crear_pedido}": {
+            "avg": 99.2104791831357,
+            "min": 11.3818,
+            "med": 55.1095,
+            "max": 819.1387,
+            "p(90)": 234.64156000000008,
+            "p(95)": 310.7565400000001,
+            "thresholds": {
+                "p(95)<500": false
+            }
+        },
+        "http_req_blocked": {
+            "min": 0,
+            "med": 0,
+            "max": 16.9739,
+            "p(90)": 0,
+            "p(95)": 0,
+            "avg": 0.027853756631867135
+        },
+        "data_received": {
+            "rate": 7906372.285263385,
+            "count": 2391548812
+        },
+        "group_duration": {
+            "p(95)": 1197.9691750000002,
+            "avg": 266.654408968643,
+            "min": 0,
+            "med": 88.33840000000001,
+            "max": 2712.0483,
+            "p(90)": 838.1958999999999
+        },
+        "iteration_duration": {
+            "med": 1739.3413,
+            "max": 4618.2808,
+            "p(90)": 2915.9781200000007,
+            "p(95)": 3168.74076,
+            "avg": 1911.755780754094,
+            "min": 1062.5839
+        },
+        "http_req_connecting": {
+            "p(90)": 0,
+            "p(95)": 0,
+            "avg": 0.01675127160705117,
+            "min": 0,
+            "med": 0,
+            "max": 13.2754
+        },
+        "http_reqs": {
+            "count": 58430,
+            "rate": 193.16742786512674
+        },
+        "http_req_waiting": {
+            "avg": 120.65935388670243,
+            "min": 0,
+            "med": 47.045649999999995,
+            "max": 1594.6665,
+            "p(90)": 348.43785,
+            "p(95)": 494.7067649999992
+        },
+        "http_req_duration{name:consultar_pedido}": {
+            "avg": 83.93760026350463,
+            "min": 3.0997,
+            "med": 34.8697,
+            "max": 711.0754,
+            "p(90)": 241.52012,
+            "p(95)": 335.7123200000001,
+            "thresholds": {
+                "p(95)<500": false
+            }
+        },
+        "http_req_duration{name:sin_token}": {
+            "med": 2.6958,
+            "max": 36.3496,
+            "p(90)": 5.29752,
+            "p(95)": 6.858699999999999,
+            "avg": 3.2576583978672153,
+            "min": 0,
+            "thresholds": {
+                "p(95)<500": false
+            }
+        },
+        "http_req_duration{name:alertas_stock}": {
+            "min": 0.5061,
+            "med": 48.0253,
+            "max": 1168.6709,
+            "p(90)": 260.87296000000003,
+            "p(95)": 350.42498,
+            "avg": 96.85363804747993,
+            "thresholds": {
+                "p(95)<500": false
+            }
+        },
+        "http_req_duration": {
+            "avg": 122.57422925209676,
+            "min": 0,
+            "med": 47.96815,
+            "max": 1602.8212,
+            "p(90)": 352.95742,
+            "p(95)": 502.8463999999987
+        },
+        "http_req_duration{name:comercios}": {
+            "p(95)": 338.58263999999997,
+            "avg": 92.51838517202002,
+            "min": 1.5442,
+            "med": 45.5001,
+            "max": 979.7697,
+            "p(90)": 249.35694000000007,
+            "thresholds": {
+                "p(95)<500": false
+            }
+        },
+        "iterations": {
+            "count": 7877,
+            "rate": 26.041071868793484
+        },
+        "pedidos_creados": {
+            "count": 759,
+            "rate": 2.5092260439779426
+        },
+        "checks": {
+            "passes": 60701,
+            "fails": 0,
+            "thresholds": {
+                "rate>0.99": false
+            },
+            "value": 1
+        },
+        "data_sent": {
+            "count": 16970988,
+            "rate": 56105.46124062864
+        },
+        "http_req_tls_handshaking": {
+            "avg": 0,
+            "min": 0,
+            "med": 0,
+            "max": 0,
+            "p(90)": 0,
+            "p(95)": 0
+        },
+        "pedidos_cancelados": {
+            "count": 759,
+            "rate": 2.5092260439779426
+        },
+        "http_req_failed": {
+            "passes": 0,
+            "fails": 58430,
+            "thresholds": {
+                "rate<0.01": false
+            },
+            "value": 0
+        },
+        "http_req_duration{name:repartidores}": {
+            "p(90)": 265.47112000000044,
+            "p(95)": 353.5886799999999,
+            "avg": 102.28406135584622,
+            "min": 2.7201,
+            "med": 55.2744,
+            "max": 1235.7587,
+            "thresholds": {
+                "p(95)<500": false
+            }
+        },
+        "http_req_duration{expected_response:true}": {
+            "min": 0,
+            "med": 47.96815,
+            "max": 1602.8212,
+            "p(90)": 352.95742,
+            "p(95)": 502.8463999999987,
+            "avg": 122.57422925209676
+        },
+        "vus_max": {
+            "value": 50,
+            "min": 50,
+            "max": 50
+        },
+        "vus": {
+            "value": 5,
+            "min": 5,
+            "max": 50
+        },
+        "http_req_duration{name:usuarios_me}": {
+            "med": 49.2276,
+            "max": 919.6017,
+            "p(90)": 260.8247,
+            "p(95)": 344.64721999999995,
+            "avg": 96.73293229655992,
+            "min": 0.5472,
+            "thresholds": {
+                "p(95)<500": false
+            }
+        },
+        "http_req_sending": {
+            "min": 0,
+            "med": 0,
+            "max": 12.7971,
+            "p(90)": 0,
+            "p(95)": 0.5108,
+            "avg": 0.03933253636830385
+        }
+    },
+    "setup_data": {
+        "comercioToken": "eyJhbGciOiJIUzI1NiJ9.eyJpc3MiOiJsb2dpcmVkLWFwaSIsInN1YiI6InVyYmFuc2hvZXNAZGEyYmFjay5jb20iLCJyb2wiOiJST0xFX0NPTUVSQ0lPIiwiaWF0IjoxNzk2NDkzOTEzLCJleHAiOjE3OTY0OTQ4MTN9.ElZ7ayWvotbH3ip9H8RYYreXRutBAQPGkt6rY47SOR8",
+        "adminToken": "eyJhbGciOiJIUzI1NiJ9.eyJpc3MiOiJsb2dpcmVkLWFwaSIsInN1YiI6ImFkbWluQGRhMmJhY2suY29tIiwicm9sIjoiUk9MRV9BRE1JTiIsImlhdCI6MTc5NjQ5MzkxMywiZXhwIjoxNzk2NDk0ODEzfQ.WO1gh0csrPfa9DB_lWxSlnPlJPpyAr0SVRvv8awZ8J0",
+        "combos": [
+            {
+                "depositoId": 1,
+                "productoId": 1
+            },
+            {
+                "depositoId": 1,
+                "productoId": 2
+            },
+            {
+                "depositoId": 2,
+                "productoId": 3
+            },
+            {
+                "depositoId": 1,
+                "productoId": 5
+            },
+            {
+                "depositoId": 2,
+                "productoId": 5
+            }
+        ],
+        "comercioId": 1
+    }
+}

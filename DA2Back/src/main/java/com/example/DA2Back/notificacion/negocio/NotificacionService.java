@@ -23,6 +23,7 @@ import org.slf4j.LoggerFactory;
 
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.NoSuchElementException;
 
 @Service
 @RequiredArgsConstructor
@@ -155,7 +156,7 @@ public class NotificacionService {
     public NotificacionResponseDTO marcarLeida(Long id, Usuario usuario) {
         validarUsuario(usuario);
         Notificacion notificacion = notificacionRepository.findById(id)
-                .orElseThrow(() -> new IllegalArgumentException("Notificación no encontrada"));
+                .orElseThrow(() -> new NoSuchElementException("Notificación no encontrada"));
         if (!notificacion.getUsuario().getId().equals(usuario.getId())
                 || notificacion.getCanal() != CanalNotificacion.APP) {
             throw new AccessDeniedException("No tenés acceso a esta notificación");
