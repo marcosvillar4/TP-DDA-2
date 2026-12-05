@@ -30,6 +30,7 @@ import org.springframework.security.access.AccessDeniedException;
 
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.NoSuchElementException;
 import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -230,7 +231,7 @@ class NotificacionServiceTest {
         assertThrows(AccessDeniedException.class, () -> service.marcarLeida(1L, null));
 
         when(notificacionRepository.findById(404L)).thenReturn(Optional.empty());
-        assertThrows(IllegalArgumentException.class, () -> service.marcarLeida(404L, dueno));
+        assertThrows(NoSuchElementException.class, () -> service.marcarLeida(404L, dueno));
 
         Notificacion ajena = notificacion(2L, usuario(99L, EstadoUsuario.VALIDADO), CanalNotificacion.APP);
         when(notificacionRepository.findById(2L)).thenReturn(Optional.of(ajena));

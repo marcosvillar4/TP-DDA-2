@@ -9,12 +9,15 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
+import org.springframework.web.bind.MissingServletRequestParameterException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 
 import com.example.DA2Back.Seguridad.excepcion.*;
 
 import java.time.Instant;
+import java.util.Arrays;
 import java.util.Map;
 import java.util.NoSuchElementException;
 import java.util.stream.Collectors;
@@ -70,6 +73,38 @@ public class GlobalExceptionHandler {
             IllegalArgumentException ex) {
 
         return buildError(HttpStatus.BAD_REQUEST, ex.getMessage());
+    }
+
+    /**
+     * Parametro de ruta o query con tipo invalido (p. ej. un estado que no existe) → 400.
+     * El mensaje por defecto de Spring incluye nombres de clases internas del sistema;
+     * se lo reemplaza por uno propio que solo indica el parametro y, si es un enum,
+     * los valores permitidos.
+     */
+    @ExceptionHandler(MethodArgumentTypeMismatchException.class)
+    public ResponseEntity<Map<String, Object>> handleTypeMismatch(
+            MethodArgumentTypeMismatchException ex) {
+
+        Class<?> requerido = ex.getRequiredType();
+        String detalle = "";
+        if (requerido != null && requerido.isEnum()) {
+            detalle = ". Valores permitidos: " + Arrays.stream(requerido.getEnumConstants())
+                    .map(Object::toString)
+                    .collect(Collectors.joining(", "));
+        }
+        return buildError(HttpStatus.BAD_REQUEST,
+                "El valor del parámetro '" + ex.getName() + "' no es válido" + detalle);
+    }
+
+    /**
+     * Falta un parametro de query obligatorio → 400 (sin nombres de tipos internos).
+     */
+    @ExceptionHandler(MissingServletRequestParameterException.class)
+    public ResponseEntity<Map<String, Object>> handleMissingParameter(
+            MissingServletRequestParameterException ex) {
+
+        return buildError(HttpStatus.BAD_REQUEST,
+                "Falta el parámetro obligatorio '" + ex.getParameterName() + "'");
     }
 
     /**
