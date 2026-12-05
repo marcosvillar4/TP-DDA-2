@@ -9,6 +9,7 @@ import com.example.DA2Back.Seguridad.excepcion.UsuarioBloqueadoException;
 import com.example.DA2Back.Seguridad.excepcion.UsuarioYaExisteException;
 import com.example.DA2Back.deposito.excepcion.AsociacionInvalidaException;
 import com.example.DA2Back.pago.excepcion.PagoRechazadoException;
+import com.example.DA2Back.pedidos.dato.EstadoPedido;
 import com.example.DA2Back.pedidos.excepcion.TransicionInvalidaPedidoException;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -18,6 +19,8 @@ import org.springframework.security.access.AccessDeniedException;
 import org.springframework.validation.BindingResult;
 import org.springframework.validation.FieldError;
 import org.springframework.web.bind.MethodArgumentNotValidException;
+import org.springframework.web.bind.MissingServletRequestParameterException;
+import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 
 import java.util.List;
 import java.util.Map;
@@ -26,6 +29,7 @@ import java.util.NoSuchElementException;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
@@ -56,6 +60,32 @@ class GlobalExceptionHandlerStatusTest {
         assertEquals(HttpStatus.CONFLICT, handler.handleIllegalState(new IllegalStateException("x")).getStatusCode());
         assertEquals(HttpStatus.UNPROCESSABLE_ENTITY,
                 handler.handlePagoRechazado(new PagoRechazadoException("sin fondos")).getStatusCode());
+    }
+
+    @Test
+    @DisplayName("Parametro enum invalido -> 400 con valores permitidos y sin nombres de clases internas")
+    void tipoDeParametroInvalido_400SinClasesInternas() {
+        MethodArgumentTypeMismatchException ex = mock(MethodArgumentTypeMismatchException.class);
+        when(ex.getName()).thenReturn("estado");
+        doReturn(EstadoPedido.class).when(ex).getRequiredType();
+
+        ResponseEntity<Map<String, Object>> r = handler.handleTypeMismatch(ex);
+
+        assertEquals(HttpStatus.BAD_REQUEST, r.getStatusCode());
+        String mensaje = (String) r.getBody().get("message");
+        assertTrue(mensaje.contains("'estado'"));
+        assertTrue(mensaje.contains("CREADO"));
+        assertTrue(!mensaje.contains("com.example") && !mensaje.contains("java.lang"));
+    }
+
+    @Test
+    @DisplayName("Parametro obligatorio ausente -> 400 solo con el nombre del parametro")
+    void parametroAusente_400() {
+        ResponseEntity<Map<String, Object>> r = handler.handleMissingParameter(
+                new MissingServletRequestParameterException("cantidad", "Integer"));
+
+        assertEquals(HttpStatus.BAD_REQUEST, r.getStatusCode());
+        assertEquals("Falta el parámetro obligatorio 'cantidad'", r.getBody().get("message"));
     }
 
     @Test

@@ -153,7 +153,9 @@ setup = F("00 - Setup (login y descubrimiento de ids)", [
     R("SETUP-10 Repartidores (admin)", "GET", "/repartidores", "A",
       save=[("repartidorId", "(j.find(r => r.estado === 'DISPONIBLE') || j[0]).id")]),
     R("SETUP-11 Repartidores sin perfil disponibles", "GET", "/repartidores/usuarios-disponibles", "A",
-      js='pm.collectionVariables.set("repDisponibleUsuarioId", (ok2xx && Array.isArray(j) && j.length) ? String(j[0].id || j[0].usuarioId) : "");'),
+      js=('const hay = ok2xx && Array.isArray(j) && j.length > 0;\n'
+          'pm.collectionVariables.set("repDisponibleUsuarioId", hay ? String(j[0].id || j[0].usuarioId) : "");\n'
+          'pm.collectionVariables.set("_sinDisponible", hay ? "" : "1");')),
 ])
 
 # ----------------------------------------------------------------- 01 auth
@@ -185,6 +187,11 @@ auth = F("01 - Auth", [
         "nombre": "QA", "apellido": "Repartidor", "dni": "{{dniNuevo}}1", "telefono": "+54 11 4000-8888",
         "vehiculo": "Moto QA", "patente": "{{patenteNueva}}", "zona": "CABA"}, (201,),
       checks=[("Rol REPARTIDOR", "j.rol === 'REPARTIDOR'")], save=[("repUsuarioId", "j.id")]),
+    R("AUTH-06b Registro REPARTIDOR #2 ok (se validara para probar la gestion de repartidores)", "POST", "/auth/register", None, {
+        "rol": "REPARTIDOR", "email": "qa.rep3.{{runId}}@test.com", "password": "Password123!",
+        "nombre": "QA", "apellido": "Repartidor Dos", "dni": "{{dniNuevo}}6", "telefono": "+54 11 4000-8889",
+        "vehiculo": "Bicicleta QA", "patente": "{{patenteNueva4}}", "zona": "CABA"}, (201,),
+      save=[("rep2UsuarioId", "j.id")]),
     R("AUTH-07 Registro REPARTIDOR con patente invalida -> 400", "POST", "/auth/register", None, {
         "rol": "REPARTIDOR", "email": "qa.rep2.{{runId}}@test.com", "password": "Password123!",
         "nombre": "QA", "apellido": "X", "dni": "3", "telefono": "1",
@@ -192,8 +199,8 @@ auth = F("01 - Auth", [
     R("AUTH-08 Resolver comercio nuevo (admin)", "GET", "/comercios", "A",
       checks=[("Existe el comercio recien registrado", "j.some(c => String(c.usuarioId) === pm.collectionVariables.get('nuevoUsuarioId'))")],
       save=[("nuevoComercioId", "j.find(c => String(c.usuarioId) === pm.collectionVariables.get('nuevoUsuarioId')).id")]),
-    R("AUTH-09 Resolver repartidor nuevo (admin)", "GET", "/repartidores", "A",
-      save=[("repNuevoId", "(j.find(r => String(r.usuarioId) === pm.collectionVariables.get('repUsuarioId')) || {}).id")]),
+    R("AUTH-09 Resolver perfil del repartidor #2 (admin)", "GET", "/repartidores", "A",
+      save=[("repNuevoId", "(j.find(r => String(r.usuarioId) === pm.collectionVariables.get('rep2UsuarioId')) || {}).id")]),
     R("AUTH-10 Login ok devuelve JWT + refresh", "POST", "/auth/login", None, LOGIN_C, (200,),
       checks=[("Token con 3 segmentos", "j.token.split('.').length === 3"), ("Rol COMERCIO", "j.rol === 'COMERCIO'"),
               ("No expone password", "!('password' in j)")],
@@ -403,14 +410,19 @@ items = F("07 - Items de inventario", [
     R("ITM-09 GET /items-inventario/deposito/{id}", "GET", "/items-inventario/deposito/{{depositoId}}", "D", checks=[("Es un listado", "Array.isArray(j)")]),
     R("ITM-10 GET /items-inventario/deposito/{id} como repartidor -> 403", "GET", "/items-inventario/deposito/{{depositoId}}", "R", codes=(403,)),
     R("ITM-11 GET /items-inventario/producto/{id}", "GET", "/items-inventario/producto/{{productoId}}", "C", checks=[("Es un listado", "Array.isArray(j)")]),
-    R("ITM-12 GET /items-inventario/producto/{id} inexistente -> 404", "GET", f"/items-inventario/producto/{NOEXISTE}", "C", expect_js="[403, 404]"),
+    R("ITM-12 GET /items-inventario/producto/{id} inexistente -> lista vacia", "GET", f"/items-inventario/producto/{NOEXISTE}", "C",
+      codes=(200, 403, 404), checks=[("Lista vacia (no hay items de ese producto)", "Array.isArray(j) && j.length === 0")],
+      desc="El endpoint es un listado: para un producto sin items devuelve 200 con []."),
     R("ITM-13 POST /items-inventario ok", "POST", "/items-inventario", "C", {
         "inventarioId": "#inventarioId", "productoId": "#productoNuevoId", "depositoId": "#depositoId",
         "cantidad": 10, "stockMinimo": 2}, (201,), save=[("itemNuevoId", "j.id")],
       checks=[("Cantidad 10", "j.cantidad === 10")]),
-    R("ITM-14 POST /items-inventario duplicado -> 409", "POST", "/items-inventario", "C", {
+    R("ITM-14 POST /items-inventario repetido acumula la cantidad (upsert)", "POST", "/items-inventario", "C", {
         "inventarioId": "#inventarioId", "productoId": "#productoNuevoId", "depositoId": "#depositoId",
-        "cantidad": 5, "stockMinimo": 1}, (409, 400)),
+        "cantidad": 5, "stockMinimo": 1}, (201,),
+      checks=[("Mismo item con cantidad acumulada (10 + 5)", "j.cantidad === 15"),
+              ("No crea un item nuevo", "String(j.id) === pm.collectionVariables.get('itemNuevoId')")],
+      desc="El servicio hace alta-o-suma: si ya existe (inventario, producto, deposito) incrementa la cantidad."),
     R("ITM-15 POST /items-inventario cantidad negativa -> 400", "POST", "/items-inventario", "C", {
         "inventarioId": "#inventarioId", "productoId": "#productoId2", "depositoId": "#depositoId",
         "cantidad": -5, "stockMinimo": 1}, (400, 409)),
@@ -552,22 +564,27 @@ repartidores = F("10 - Repartidores (admin)", [
     R("REP-05 GET /repartidores/{id} inexistente -> 404", "GET", f"/repartidores/{NOEXISTE}", "A", codes=(404,)),
     R("REP-06 GET /repartidores/pedidos/asignables", "GET", "/repartidores/pedidos/asignables", "A", checks=[("Es un listado", "Array.isArray(j)")]),
     R("REP-07 GET /repartidores/pedidos/asignables como repartidor -> 403", "GET", "/repartidores/pedidos/asignables", "R", codes=(403,)),
+    R("REP-00 Validar al repartidor #2 (queda DISPONIBLE y activo)", "PATCH", "/usuarios/admin/{{rep2UsuarioId}}/validar", "A", codes=(200,),
+      checks=[("Estado VALIDADO", "j.estado === 'VALIDADO'")]),
     R("REP-08 POST /repartidores (usuario sin perfil)", "POST", "/repartidores", "A", {
-        "usuarioId": "#repDisponibleUsuarioId", "patente": "AB123CD", "zona": "CABA", "vehiculo": "Moto"},
-      expect_js='pm.collectionVariables.get("repDisponibleUsuarioId") ? [201] : [409, 400, 404]',
-      pre='if (!pm.collectionVariables.get("repDisponibleUsuarioId")) { pm.collectionVariables.set("repDisponibleUsuarioId", pm.collectionVariables.get("repUsuarioId")); pm.collectionVariables.set("_sinDisponible", "1"); }',
-      desc="TOLERANTE: si no hay usuarios REPARTIDOR sin perfil, se usa uno que ya tiene perfil y se espera conflicto."),
+        "usuarioId": "#usuarioParaPerfil", "patente": "{{patenteNueva3}}", "zona": "CABA", "vehiculo": "Moto"},
+      expect_js='pm.collectionVariables.get("_sinDisponible") === "1" ? [409] : [201]',
+      pre=('const d = pm.collectionVariables.get("repDisponibleUsuarioId");\n'
+           'pm.collectionVariables.set("usuarioParaPerfil", d || pm.collectionVariables.get("repUsuarioId"));'),
+      desc="Si hay un usuario REPARTIDOR validado sin perfil se espera 201. Si no hay, se usa uno que ya tiene perfil y se espera 409."),
     R("REP-09 POST /repartidores con usuario inexistente -> 404", "POST", "/repartidores", "A", {
         "usuarioId": int(NOEXISTE), "patente": "AB123CD", "zona": "CABA", "vehiculo": "Moto"}, (404, 400)),
     R("REP-10 POST /repartidores como comercio -> 403", "POST", "/repartidores", "C", {"usuarioId": 1}, (403,)),
     R("REP-11 PUT /repartidores/{id} ok", "PUT", "/repartidores/{{repNuevoId}}", "A",
-      {"patente": "AB123CD", "zona": "Palermo", "vehiculo": "Moto QA"}, (200,)),
+      {"patente": "{{patenteNueva2}}", "zona": "Palermo", "vehiculo": "Moto QA"}, (200,)),
     R("REP-12 PUT /repartidores/{id} inexistente -> 404", "PUT", f"/repartidores/{NOEXISTE}", "A", {"patente": "AB123CD", "zona": "X", "vehiculo": "X"}, (404,)),
     R("REP-13 PATCH /repartidores/{id}/estado ok", "PATCH", "/repartidores/{{repNuevoId}}/estado", "A", {"estado": "NO_DISPONIBLE"}, (200,),
       checks=[("Estado NO_DISPONIBLE", "j.estado === 'NO_DISPONIBLE'")]),
     R("REP-14 PATCH /repartidores/{id}/estado invalido -> 400", "PATCH", "/repartidores/{{repNuevoId}}/estado", "A", {"estado": "VOLANDO"}, (400,)),
-    R("REP-15 PATCH /repartidores/{id}/desactivar ok", "PATCH", "/repartidores/{{repNuevoId}}/desactivar", "A", codes=(200,)),
-    R("REP-16 PATCH /repartidores/{id}/activar ok", "PATCH", "/repartidores/{{repNuevoId}}/activar", "A", codes=(200,)),
+    R("REP-15 PATCH /repartidores/{id}/activar ok", "PATCH", "/repartidores/{{repNuevoId}}/activar", "A", codes=(200,),
+      checks=[("Estado DISPONIBLE", "j.estado === 'DISPONIBLE'")]),
+    R("REP-16 PATCH /repartidores/{id}/desactivar ok (queda fuera del reparto automatico)", "PATCH", "/repartidores/{{repNuevoId}}/desactivar", "A", codes=(200,),
+      checks=[("Estado NO_DISPONIBLE", "j.estado === 'NO_DISPONIBLE'")]),
     R("REP-17 PATCH /repartidores/{id}/desactivar inexistente -> 404", "PATCH", f"/repartidores/{NOEXISTE}/desactivar", "A", codes=(404,)),
     R("REP-18 PATCH /repartidores/{id}/activar inexistente -> 404", "PATCH", f"/repartidores/{NOEXISTE}/activar", "A", codes=(404,)),
     R("REP-19 GET /repartidores/{id}/historial", "GET", "/repartidores/{{repartidorId}}/historial", "A", checks=[("Es un listado", "Array.isArray(j)")]),
@@ -588,7 +605,8 @@ def exp_tomado(ok):
     return f'pm.collectionVariables.get("tomado") === "1" ? {ok} : [403, 409]'
 
 repartidor_me = F("11 - Repartidor (perfil propio)", [
-    R("RME-01 GET /repartidor/me", "GET", "/repartidor/me", "R", checks=[("Tiene estado", "j.estado")]),
+    R("RME-01 GET /repartidor/me", "GET", "/repartidor/me", "R", checks=[("Tiene estado", "j.estado")],
+      save=[("miRepartidorId", "j.id")]),
     R("RME-02 GET /repartidor/me como admin -> 403", "GET", "/repartidor/me", "A", codes=(403,)),
     R("RME-03 GET /repartidor/me sin token -> 401", "GET", "/repartidor/me", None, codes=(401,)),
     R("RME-04 GET /repartidor/me/historial", "GET", "/repartidor/me/historial", "R", checks=[("Es un listado", "Array.isArray(j)")]),
@@ -602,6 +620,10 @@ repartidor_me = F("11 - Repartidor (perfil propio)", [
     R("RME-12 PATCH tomar pedido", "PATCH", "/repartidor/me/pedidos/{{pedidoTomarId}}/tomar", "R", codes=(200, 409),
       js='pm.collectionVariables.set("tomado", pm.response.code === 200 ? "1" : "0");',
       desc="TOLERANTE: 409 si el asignador automatico lo tomo primero (carrera esperada)."),
+    R("RME-12b Verificar a quien quedo asignado el pedido", "GET", "/api/pedidos/{{pedidoTomarId}}", "A", codes=(200,),
+      js=('pm.collectionVariables.set("tomado", (ok2xx && j && String(j.repartidorId) === pm.collectionVariables.get("miRepartidorId")) ? "1" : "0");'),
+      desc="Despues de tomar (o de perder la carrera con el asignador automatico) se consulta el pedido: "
+           "si quedo asignado a este repartidor, los pasos siguientes deben dar 200; si no, 403/409."),
     R("RME-13 PATCH retirar", "PATCH", "/repartidor/me/pedidos/{{pedidoTomarId}}/retirar", "R",
       expect_js=exp_tomado("[200]"), desc="Si el pedido fue tomado: 200. Si no: no pertenece al repartidor (403/409)."),
     R("RME-14 PATCH retirar repetido -> 409", "PATCH", "/repartidor/me/pedidos/{{pedidoTomarId}}/retirar", "R", codes=(403, 409)),
@@ -646,7 +668,8 @@ notificaciones = F("13 - Notificaciones", [
     R("NOT-01 GET /notificaciones", "GET", "/notificaciones", "C", checks=[("Es un listado", "Array.isArray(j)")],
       save=[("notificacionId", "(j[0] || {}).id")]),
     R("NOT-02 GET /notificaciones sin token -> 401", "GET", "/notificaciones", None, codes=(401,)),
-    R("NOT-03 GET /notificaciones/no-leidas", "GET", "/notificaciones/no-leidas", "C", checks=[("Es un listado", "Array.isArray(j)")]),
+    R("NOT-03 GET /notificaciones/no-leidas", "GET", "/notificaciones/no-leidas", "C",
+      checks=[("Devuelve la cantidad de no leidas", "typeof j.cantidad === 'number' && j.cantidad >= 0")]),
     R("NOT-04 GET /notificaciones/no-leidas sin token -> 401", "GET", "/notificaciones/no-leidas", None, codes=(401,)),
     R("NOT-05 PATCH /notificaciones/{id}/leida", "PATCH", "/notificaciones/{{notificacionId}}/leida", "C",
       expect_js='pm.collectionVariables.get("notificacionId") ? [200, 204] : [404]',
@@ -720,7 +743,11 @@ COLLECTION_PRE = [
     "  pm.collectionVariables.set('dniNuevo', id.slice(-7));",
     "  pm.collectionVariables.set('cuitNuevo', '20-' + id.slice(-8) + '-3');",
     "  const L = () => String.fromCharCode(65 + Math.floor(Math.random() * 26));",
-    "  pm.collectionVariables.set('patenteNueva', L() + L() + L() + String(100 + Math.floor(Math.random() * 900)));",
+    "  const P = () => L() + L() + L() + String(100 + Math.floor(Math.random() * 900));",
+    "  pm.collectionVariables.set('patenteNueva', P());",
+    "  pm.collectionVariables.set('patenteNueva2', P());",
+    "  pm.collectionVariables.set('patenteNueva3', P());",
+    "  pm.collectionVariables.set('patenteNueva4', P());",
     "}",
 ]
 COLLECTION_TEST = [

@@ -2466,7 +2466,7 @@
                   "const ok2xx = pm.response.code >= 200 && pm.response.code < 300;",
                   "let j = null;",
                   "if (ok2xx) { try { j = pm.response.json(); } catch (e) { j = null; } }",
-                  "pm.collectionVariables.set(\"repDisponibleUsuarioId\", (ok2xx && Array.isArray(j) && j.length) ? String(j[0].id || j[0].usuarioId) : \"\");"
+                  "const hay = ok2xx && Array.isArray(j) && j.length > 0;\npm.collectionVariables.set(\"repDisponibleUsuarioId\", hay ? String(j[0].id || j[0].usuarioId) : \"\");\npm.collectionVariables.set(\"_sinDisponible\", hay ? \"\" : \"1\");"
                 ]
               }
             }
@@ -2817,6 +2817,58 @@
           }
         },
         {
+          "name": "AUTH-06b Registro REPARTIDOR #2 ok (se validara para probar la gestion de repartidores)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const esperados = [201];",
+                  "pm.test(\"Status esperado: \" + esperados.join(\" | \") + \" (obtenido \" + pm.response.code + \")\", function () {",
+                  "  pm.expect(pm.response.code).to.be.oneOf(esperados);",
+                  "});",
+                  "pm.test(\"Tiempo de respuesta < 3000 ms\", function () {",
+                  "  pm.expect(pm.response.responseTime).to.be.below(3000);",
+                  "});",
+                  "const ok2xx = pm.response.code >= 200 && pm.response.code < 300;",
+                  "let j = null;",
+                  "if (ok2xx) { try { j = pm.response.json(); } catch (e) { j = null; } }",
+                  "if (ok2xx && j !== null) { try { const v = (j.id); if (v !== undefined && v !== null) pm.collectionVariables.set(\"rep2UsuarioId\", String(v)); } catch (e) {} }"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/auth/register",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "register"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"rol\": \"REPARTIDOR\",\n  \"email\": \"qa.rep3.{{runId}}@test.com\",\n  \"password\": \"Password123!\",\n  \"nombre\": \"QA\",\n  \"apellido\": \"Repartidor Dos\",\n  \"dni\": \"{{dniNuevo}}6\",\n  \"telefono\": \"+54 11 4000-8889\",\n  \"vehiculo\": \"Bicicleta QA\",\n  \"patente\": \"{{patenteNueva4}}\",\n  \"zona\": \"CABA\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
           "name": "AUTH-07 Registro REPARTIDOR con patente invalida -> 400",
           "event": [
             {
@@ -2913,7 +2965,7 @@
           }
         },
         {
-          "name": "AUTH-09 Resolver repartidor nuevo (admin)",
+          "name": "AUTH-09 Resolver perfil del repartidor #2 (admin)",
           "event": [
             {
               "listen": "test",
@@ -2930,7 +2982,7 @@
                   "const ok2xx = pm.response.code >= 200 && pm.response.code < 300;",
                   "let j = null;",
                   "if (ok2xx) { try { j = pm.response.json(); } catch (e) { j = null; } }",
-                  "if (ok2xx && j !== null) { try { const v = ((j.find(r => String(r.usuarioId) === pm.collectionVariables.get('repUsuarioId')) || {}).id); if (v !== undefined && v !== null) pm.collectionVariables.set(\"repNuevoId\", String(v)); } catch (e) {} }"
+                  "if (ok2xx && j !== null) { try { const v = ((j.find(r => String(r.usuarioId) === pm.collectionVariables.get('rep2UsuarioId')) || {}).id); if (v !== undefined && v !== null) pm.collectionVariables.set(\"repNuevoId\", String(v)); } catch (e) {} }"
                 ]
               }
             }
@@ -8464,14 +8516,14 @@
           }
         },
         {
-          "name": "ITM-12 GET /items-inventario/producto/{id} inexistente -> 404",
+          "name": "ITM-12 GET /items-inventario/producto/{id} inexistente -> lista vacia",
           "event": [
             {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "const esperados = [403, 404];",
+                  "const esperados = [200, 403, 404];",
                   "pm.test(\"Status esperado: \" + esperados.join(\" | \") + \" (obtenido \" + pm.response.code + \")\", function () {",
                   "  pm.expect(pm.response.code).to.be.oneOf(esperados);",
                   "});",
@@ -8480,7 +8532,10 @@
                   "});",
                   "const ok2xx = pm.response.code >= 200 && pm.response.code < 300;",
                   "let j = null;",
-                  "if (ok2xx) { try { j = pm.response.json(); } catch (e) { j = null; } }"
+                  "if (ok2xx) { try { j = pm.response.json(); } catch (e) { j = null; } }",
+                  "if (ok2xx && j !== null) { pm.test(\"Lista vacia (no hay items de ese producto)\", function () {",
+                  "  pm.expect(Boolean(Array.isArray(j) && j.length === 0)).to.be.true;",
+                  "}); }"
                 ]
               }
             }
@@ -8503,7 +8558,8 @@
                 "producto",
                 "999999"
               ]
-            }
+            },
+            "description": "El endpoint es un listado: para un producto sin items devuelve 200 con []."
           }
         },
         {
@@ -8565,14 +8621,14 @@
           }
         },
         {
-          "name": "ITM-14 POST /items-inventario duplicado -> 409",
+          "name": "ITM-14 POST /items-inventario repetido acumula la cantidad (upsert)",
           "event": [
             {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "const esperados = [409, 400];",
+                  "const esperados = [201];",
                   "pm.test(\"Status esperado: \" + esperados.join(\" | \") + \" (obtenido \" + pm.response.code + \")\", function () {",
                   "  pm.expect(pm.response.code).to.be.oneOf(esperados);",
                   "});",
@@ -8581,7 +8637,13 @@
                   "});",
                   "const ok2xx = pm.response.code >= 200 && pm.response.code < 300;",
                   "let j = null;",
-                  "if (ok2xx) { try { j = pm.response.json(); } catch (e) { j = null; } }"
+                  "if (ok2xx) { try { j = pm.response.json(); } catch (e) { j = null; } }",
+                  "if (ok2xx && j !== null) { pm.test(\"Mismo item con cantidad acumulada (10 + 5)\", function () {",
+                  "  pm.expect(Boolean(j.cantidad === 15)).to.be.true;",
+                  "}); }",
+                  "if (ok2xx && j !== null) { pm.test(\"No crea un item nuevo\", function () {",
+                  "  pm.expect(Boolean(String(j.id) === pm.collectionVariables.get('itemNuevoId'))).to.be.true;",
+                  "}); }"
                 ]
               }
             }
@@ -8615,7 +8677,8 @@
                   "language": "json"
                 }
               }
-            }
+            },
+            "description": "El servicio hace alta-o-suma: si ya existe (inventario, producto, deposito) incrementa la cantidad."
           }
         },
         {
@@ -12853,6 +12916,53 @@
           }
         },
         {
+          "name": "REP-00 Validar al repartidor #2 (queda DISPONIBLE y activo)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const esperados = [200];",
+                  "pm.test(\"Status esperado: \" + esperados.join(\" | \") + \" (obtenido \" + pm.response.code + \")\", function () {",
+                  "  pm.expect(pm.response.code).to.be.oneOf(esperados);",
+                  "});",
+                  "pm.test(\"Tiempo de respuesta < 3000 ms\", function () {",
+                  "  pm.expect(pm.response.responseTime).to.be.below(3000);",
+                  "});",
+                  "const ok2xx = pm.response.code >= 200 && pm.response.code < 300;",
+                  "let j = null;",
+                  "if (ok2xx) { try { j = pm.response.json(); } catch (e) { j = null; } }",
+                  "if (ok2xx && j !== null) { pm.test(\"Estado VALIDADO\", function () {",
+                  "  pm.expect(Boolean(j.estado === 'VALIDADO')).to.be.true;",
+                  "}); }"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenAdmin}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/usuarios/admin/{{rep2UsuarioId}}/validar",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "usuarios",
+                "admin",
+                "{{rep2UsuarioId}}",
+                "validar"
+              ]
+            }
+          }
+        },
+        {
           "name": "REP-08 POST /repartidores (usuario sin perfil)",
           "event": [
             {
@@ -12860,7 +12970,8 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "if (!pm.collectionVariables.get(\"repDisponibleUsuarioId\")) { pm.collectionVariables.set(\"repDisponibleUsuarioId\", pm.collectionVariables.get(\"repUsuarioId\")); pm.collectionVariables.set(\"_sinDisponible\", \"1\"); }"
+                  "const d = pm.collectionVariables.get(\"repDisponibleUsuarioId\");",
+                  "pm.collectionVariables.set(\"usuarioParaPerfil\", d || pm.collectionVariables.get(\"repUsuarioId\"));"
                 ]
               }
             },
@@ -12869,7 +12980,7 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "const esperados = pm.collectionVariables.get(\"repDisponibleUsuarioId\") ? [201] : [409, 400, 404];",
+                  "const esperados = pm.collectionVariables.get(\"_sinDisponible\") === \"1\" ? [409] : [201];",
                   "pm.test(\"Status esperado: \" + esperados.join(\" | \") + \" (obtenido \" + pm.response.code + \")\", function () {",
                   "  pm.expect(pm.response.code).to.be.oneOf(esperados);",
                   "});",
@@ -12906,14 +13017,14 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"usuarioId\": {{repDisponibleUsuarioId}},\n  \"patente\": \"AB123CD\",\n  \"zona\": \"CABA\",\n  \"vehiculo\": \"Moto\"\n}",
+              "raw": "{\n  \"usuarioId\": {{usuarioParaPerfil}},\n  \"patente\": \"{{patenteNueva3}}\",\n  \"zona\": \"CABA\",\n  \"vehiculo\": \"Moto\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
                 }
               }
             },
-            "description": "TOLERANTE: si no hay usuarios REPARTIDOR sin perfil, se usa uno que ya tiene perfil y se espera conflicto."
+            "description": "Si hay un usuario REPARTIDOR validado sin perfil se espera 201. Si no hay, se usa uno que ya tiene perfil y se espera 409."
           }
         },
         {
@@ -13070,7 +13181,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"patente\": \"AB123CD\",\n  \"zona\": \"Palermo\",\n  \"vehiculo\": \"Moto QA\"\n}",
+              "raw": "{\n  \"patente\": \"{{patenteNueva2}}\",\n  \"zona\": \"Palermo\",\n  \"vehiculo\": \"Moto QA\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -13250,7 +13361,7 @@
           }
         },
         {
-          "name": "REP-15 PATCH /repartidores/{id}/desactivar ok",
+          "name": "REP-15 PATCH /repartidores/{id}/activar ok",
           "event": [
             {
               "listen": "test",
@@ -13266,50 +13377,10 @@
                   "});",
                   "const ok2xx = pm.response.code >= 200 && pm.response.code < 300;",
                   "let j = null;",
-                  "if (ok2xx) { try { j = pm.response.json(); } catch (e) { j = null; } }"
-                ]
-              }
-            }
-          ],
-          "request": {
-            "method": "PATCH",
-            "header": [
-              {
-                "key": "Authorization",
-                "value": "Bearer {{tokenAdmin}}"
-              }
-            ],
-            "url": {
-              "raw": "{{baseUrl}}/repartidores/{{repNuevoId}}/desactivar",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "repartidores",
-                "{{repNuevoId}}",
-                "desactivar"
-              ]
-            }
-          }
-        },
-        {
-          "name": "REP-16 PATCH /repartidores/{id}/activar ok",
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "const esperados = [200];",
-                  "pm.test(\"Status esperado: \" + esperados.join(\" | \") + \" (obtenido \" + pm.response.code + \")\", function () {",
-                  "  pm.expect(pm.response.code).to.be.oneOf(esperados);",
-                  "});",
-                  "pm.test(\"Tiempo de respuesta < 3000 ms\", function () {",
-                  "  pm.expect(pm.response.responseTime).to.be.below(3000);",
-                  "});",
-                  "const ok2xx = pm.response.code >= 200 && pm.response.code < 300;",
-                  "let j = null;",
-                  "if (ok2xx) { try { j = pm.response.json(); } catch (e) { j = null; } }"
+                  "if (ok2xx) { try { j = pm.response.json(); } catch (e) { j = null; } }",
+                  "if (ok2xx && j !== null) { pm.test(\"Estado DISPONIBLE\", function () {",
+                  "  pm.expect(Boolean(j.estado === 'DISPONIBLE')).to.be.true;",
+                  "}); }"
                 ]
               }
             }
@@ -13331,6 +13402,52 @@
                 "repartidores",
                 "{{repNuevoId}}",
                 "activar"
+              ]
+            }
+          }
+        },
+        {
+          "name": "REP-16 PATCH /repartidores/{id}/desactivar ok (queda fuera del reparto automatico)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const esperados = [200];",
+                  "pm.test(\"Status esperado: \" + esperados.join(\" | \") + \" (obtenido \" + pm.response.code + \")\", function () {",
+                  "  pm.expect(pm.response.code).to.be.oneOf(esperados);",
+                  "});",
+                  "pm.test(\"Tiempo de respuesta < 3000 ms\", function () {",
+                  "  pm.expect(pm.response.responseTime).to.be.below(3000);",
+                  "});",
+                  "const ok2xx = pm.response.code >= 200 && pm.response.code < 300;",
+                  "let j = null;",
+                  "if (ok2xx) { try { j = pm.response.json(); } catch (e) { j = null; } }",
+                  "if (ok2xx && j !== null) { pm.test(\"Estado NO_DISPONIBLE\", function () {",
+                  "  pm.expect(Boolean(j.estado === 'NO_DISPONIBLE')).to.be.true;",
+                  "}); }"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenAdmin}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/repartidores/{{repNuevoId}}/desactivar",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "repartidores",
+                "{{repNuevoId}}",
+                "desactivar"
               ]
             }
           }
@@ -13857,7 +13974,8 @@
                   "if (ok2xx) { try { j = pm.response.json(); } catch (e) { j = null; } }",
                   "if (ok2xx && j !== null) { pm.test(\"Tiene estado\", function () {",
                   "  pm.expect(Boolean(j.estado)).to.be.true;",
-                  "}); }"
+                  "}); }",
+                  "if (ok2xx && j !== null) { try { const v = (j.id); if (v !== undefined && v !== null) pm.collectionVariables.set(\"miRepartidorId\", String(v)); } catch (e) {} }"
                 ]
               }
             }
@@ -14374,6 +14492,51 @@
               ]
             },
             "description": "TOLERANTE: 409 si el asignador automatico lo tomo primero (carrera esperada)."
+          }
+        },
+        {
+          "name": "RME-12b Verificar a quien quedo asignado el pedido",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const esperados = [200];",
+                  "pm.test(\"Status esperado: \" + esperados.join(\" | \") + \" (obtenido \" + pm.response.code + \")\", function () {",
+                  "  pm.expect(pm.response.code).to.be.oneOf(esperados);",
+                  "});",
+                  "pm.test(\"Tiempo de respuesta < 3000 ms\", function () {",
+                  "  pm.expect(pm.response.responseTime).to.be.below(3000);",
+                  "});",
+                  "const ok2xx = pm.response.code >= 200 && pm.response.code < 300;",
+                  "let j = null;",
+                  "if (ok2xx) { try { j = pm.response.json(); } catch (e) { j = null; } }",
+                  "pm.collectionVariables.set(\"tomado\", (ok2xx && j && String(j.repartidorId) === pm.collectionVariables.get(\"miRepartidorId\")) ? \"1\" : \"0\");"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenAdmin}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/pedidos/{{pedidoTomarId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "pedidos",
+                "{{pedidoTomarId}}"
+              ]
+            },
+            "description": "Despues de tomar (o de perder la carrera con el asignador automatico) se consulta el pedido: si quedo asignado a este repartidor, los pasos siguientes deben dar 200; si no, 403/409."
           }
         },
         {
@@ -15846,8 +16009,8 @@
                   "const ok2xx = pm.response.code >= 200 && pm.response.code < 300;",
                   "let j = null;",
                   "if (ok2xx) { try { j = pm.response.json(); } catch (e) { j = null; } }",
-                  "if (ok2xx && j !== null) { pm.test(\"Es un listado\", function () {",
-                  "  pm.expect(Boolean(Array.isArray(j))).to.be.true;",
+                  "if (ok2xx && j !== null) { pm.test(\"Devuelve la cantidad de no leidas\", function () {",
+                  "  pm.expect(Boolean(typeof j.cantidad === 'number' && j.cantidad >= 0)).to.be.true;",
                   "}); }"
                 ]
               }
@@ -16882,7 +17045,11 @@
           "  pm.collectionVariables.set('dniNuevo', id.slice(-7));",
           "  pm.collectionVariables.set('cuitNuevo', '20-' + id.slice(-8) + '-3');",
           "  const L = () => String.fromCharCode(65 + Math.floor(Math.random() * 26));",
-          "  pm.collectionVariables.set('patenteNueva', L() + L() + L() + String(100 + Math.floor(Math.random() * 900)));",
+          "  const P = () => L() + L() + L() + String(100 + Math.floor(Math.random() * 900));",
+          "  pm.collectionVariables.set('patenteNueva', P());",
+          "  pm.collectionVariables.set('patenteNueva2', P());",
+          "  pm.collectionVariables.set('patenteNueva3', P());",
+          "  pm.collectionVariables.set('patenteNueva4', P());",
           "}"
         ]
       }

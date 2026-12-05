@@ -13,6 +13,7 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.util.List;
+import java.util.NoSuchElementException;
 import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -39,7 +40,7 @@ class InventarioServiceTest {
         assertThrows(IllegalArgumentException.class, () -> service.obtenerPorId(null));
 
         when(inventarioRepository.findById(9L)).thenReturn(Optional.empty());
-        RuntimeException ex = assertThrows(RuntimeException.class, () -> service.obtenerPorId(9L));
+        NoSuchElementException ex = assertThrows(NoSuchElementException.class, () -> service.obtenerPorId(9L));
         assertTrue(ex.getMessage().contains("9"));
 
         Inventario inv = new Inventario();
@@ -53,7 +54,7 @@ class InventarioServiceTest {
         assertThrows(IllegalArgumentException.class, () -> service.obtenerPorComercio(null));
 
         when(inventarioRepository.findByComercioId(9L)).thenReturn(Optional.empty());
-        RuntimeException ex = assertThrows(RuntimeException.class, () -> service.obtenerPorComercio(9L));
+        NoSuchElementException ex = assertThrows(NoSuchElementException.class, () -> service.obtenerPorComercio(9L));
         assertTrue(ex.getMessage().contains("9"));
 
         Inventario inv = new Inventario();
@@ -75,7 +76,7 @@ class InventarioServiceTest {
         assertThrows(IllegalArgumentException.class, () -> service.crear(null));
 
         when(inventarioRepository.findByComercioId(1L)).thenReturn(Optional.of(new Inventario()));
-        assertThrows(RuntimeException.class, () -> service.crear(1L));
+        assertThrows(IllegalStateException.class, () -> service.crear(1L));
         verify(inventarioRepository, never()).save(any());
 
         Comercio comercio = Comercio.builder().id(2L).build();
@@ -94,7 +95,7 @@ class InventarioServiceTest {
         assertThrows(IllegalArgumentException.class, () -> service.eliminar(null));
 
         when(inventarioRepository.findById(9L)).thenReturn(Optional.empty());
-        assertThrows(RuntimeException.class, () -> service.eliminar(9L));
+        assertThrows(NoSuchElementException.class, () -> service.eliminar(9L));
         verify(inventarioRepository, never()).delete(any());
 
         Inventario inv = new Inventario();
