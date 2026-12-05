@@ -264,14 +264,14 @@ jobs:
         if: hashFiles('postman/*.json') != ''
         run: |
           for f in postman/*collection*.json; do
-            npx --yes newman run "$f" --env-var baseUrl=http://localhost:8081 --reporters cli,junit --reporter-junit-export newman-results.xml
+            npx --yes newman@6 run "$f" --env-var baseUrl=http://localhost:8081 --reporters cli,junit --reporter-junit-export "newman-results-$(basename "$f" .json).xml"
           done
       - name: Publicar reporte Newman
         if: always() && hashFiles('postman/*.json') != ''
         uses: actions/upload-artifact@v4
         with:
           name: newman-reporte
-          path: newman-results.xml
+          path: newman-results-*.xml
           if-no-files-found: ignore
           retention-days: 30
       - name: Carga - k6 (50 VUs, 5 min, p95 < 500 ms) segun perf/load.js
