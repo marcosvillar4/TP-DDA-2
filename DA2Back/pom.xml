@@ -99,6 +99,15 @@
 			<groupId>com.h2database</groupId>
 			<artifactId>h2</artifactId>
 		</dependency>
+		<!-- Testcontainers: MySQL y ActiveMQ reales en contenedor para las pruebas de resiliencia (Eje C).
+		     Se usa solo el modulo core (GenericContainer); la version la gestiona el BOM de Spring Boot.
+		     Si Docker Engine >= 29 rechaza al cliente ("client version ... is too old"), subir Testcontainers
+		     con <testcontainers.version> en las properties. -->
+		<dependency>
+			<groupId>org.testcontainers</groupId>
+			<artifactId>testcontainers</artifactId>
+			<scope>test</scope>
+		</dependency>
 		<!-- JWT -->
 		<dependency>
     <groupId>io.jsonwebtoken</groupId>
@@ -270,6 +279,7 @@
 							<excludedTestClasses>
 								<param>com.example.DA2Back.integration.*</param>
 								<param>com.example.DA2Back.security.*</param>
+								<param>com.example.DA2Back.resiliencia.*</param>
 								<param>com.example.DA2Back.Da2BackApplicationTests</param>
 							</excludedTestClasses>
 							<mutationThreshold>${pitest.mutation.threshold}</mutationThreshold>

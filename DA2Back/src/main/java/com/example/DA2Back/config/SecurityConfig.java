@@ -89,7 +89,10 @@ public class SecurityConfig {
             .authenticationProvider(authenticationProvider())
             // SEC-W02: sin token valido (ausente, vencido, alterado o alg "none") -> 401.
             // Un usuario autenticado sin permisos sigue recibiendo 403.
-            .exceptionHandling(ex -> ex.authenticationEntryPoint(jwtAuthenticationEntryPoint))
+            .exceptionHandling(ex -> ex
+                    .authenticationEntryPoint(jwtAuthenticationEntryPoint)
+                    // 403 por rol insuficiente tambien como application/problem+json (RFC 9457).
+                    .accessDeniedHandler(new ProblemaAccessDeniedHandler()))
 
             .authorizeHttpRequests(auth -> auth
 

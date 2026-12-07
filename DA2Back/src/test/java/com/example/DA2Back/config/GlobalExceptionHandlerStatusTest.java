@@ -137,7 +137,7 @@ class GlobalExceptionHandlerStatusTest {
     @Test
     @DisplayName("Usuario bloqueado -> 403; credenciales o refresh token invalidos -> 401")
     void autenticacion() {
-        ResponseEntity<Map<String, String>> bloqueado = handler.handleBloqueado(new UsuarioBloqueadoException("bloqueado"));
+        ResponseEntity<Map<String, Object>> bloqueado = handler.handleBloqueado(new UsuarioBloqueadoException("bloqueado"));
         assertEquals(HttpStatus.FORBIDDEN, bloqueado.getStatusCode());
         assertEquals("bloqueado", bloqueado.getBody().get("message"));
 

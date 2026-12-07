@@ -40,6 +40,19 @@ docker compose down                 # bajar (conserva datos)
 docker compose down -v              # bajar y borrar datos
 ```
 
+## Resiliencia de la API (Eje C)
+
+Detalle, ejemplos `curl` y limites conocidos en [`DA2Back/RESILIENCIA.md`](DA2Back/RESILIENCIA.md).
+
+- **Idempotency-Key** en `POST /api/pedidos`: un reintento con la misma clave devuelve el mismo pedido (`Idempotent-Replayed: true`).
+- **ETag / If-Match** en pedidos: transicion con ETag desactualizado -> `412 Precondition Failed`.
+- **Problem Details (RFC 9457)**: todos los errores son `application/problem+json`.
+- **Testcontainers** (MySQL 8.4 + ActiveMQ 6.1.7 reales): mensaje duplicado, DLQ y caida del broker. Requieren Docker:
+
+```bash
+cd DA2Back && ./mvnw test -Dtest='*ResilienciaIT'   # CI: job resiliencia-testcontainers
+```
+
 ## Pruebas y CI
 
 El pipeline (`.github/workflows/ci.yml`) corre en cada push a `main`, tag `v*` y PR:

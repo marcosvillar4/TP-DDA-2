@@ -54,6 +54,8 @@ public class CorsConfig {
         configuration.setExposedHeaders(List.of(
                 "Retry-After",
                 "ETag",
+                "Location",
+                "Idempotent-Replayed",
                 "WWW-Authenticate"
         ));
 
