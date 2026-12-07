@@ -31,4 +31,15 @@ public interface ServicioDePedidos {
     PedidoResponseDTO entregar(Long id);
     PedidoResponseDTO entregarPorRepartidor(Long id, Long repartidorId);
     PedidoResponseDTO cancelar(Long id, Usuario usuario);
+
+    // Variantes con precondicion HTTP (If-Match). ifMatch == null equivale a no exigir precondicion;
+    // si no coincide con el ETag actual del pedido se lanza PrecondicionFallidaException (412).
+    PedidoResponseDTO marcarListoParaRetirar(Long id, Usuario usuario, String ifMatch);
+    PedidoResponseDTO marcarConTransportista(Long id, Usuario usuario, String ifMatch);
+    PedidoResponseDTO marcarEnviado(Long id, Usuario usuario, String ifMatch);
+    PedidoResponseDTO asignarRepartidor(Long pedidoId, Long repartidorId, String ifMatch);
+    PedidoResponseDTO marcarRetirado(Long id, String ifMatch);
+    PedidoResponseDTO iniciarViaje(Long id, String ifMatch);
+    PedidoResponseDTO entregar(Long id, String ifMatch);
+    PedidoResponseDTO cancelar(Long id, Usuario usuario, String ifMatch);
 }

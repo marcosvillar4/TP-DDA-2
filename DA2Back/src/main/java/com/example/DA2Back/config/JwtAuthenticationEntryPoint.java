@@ -2,7 +2,6 @@ package com.example.DA2Back.config;
 
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
-import java.time.Instant;
 
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
@@ -19,7 +18,7 @@ import org.springframework.stereotype.Component;
  * sin una autenticacion valida: sin token, token vencido, alterado o firmado
  * con alg "none". (Por defecto Spring Security respondia 403 en estos casos.)
  *
- * El cuerpo mantiene el formato de errores de GlobalExceptionHandler.
+ * El cuerpo es application/problem+json (RFC 9457), igual que el de GlobalExceptionHandler.
  */
 @Component
 public class JwtAuthenticationEntryPoint implements AuthenticationEntryPoint {
@@ -45,12 +44,10 @@ public class JwtAuthenticationEntryPoint implements AuthenticationEntryPoint {
 
         response.setStatus(HttpStatus.UNAUTHORIZED.value());
         response.setHeader(HttpHeaders.WWW_AUTHENTICATE, "Bearer");
-        response.setContentType(MediaType.APPLICATION_JSON_VALUE);
+        response.setContentType(MediaType.APPLICATION_PROBLEM_JSON_VALUE);
         response.setCharacterEncoding(StandardCharsets.UTF_8.name());
-        response.getWriter().write(
-                "{\"timestamp\":\"" + Instant.now() + "\","
-                + "\"status\":401,"
-                + "\"error\":\"Unauthorized\","
-                + "\"message\":\"" + mensaje + "\"}");
+        response.getWriter().write(ProblemDetails.aJson(ProblemDetails.cuerpo(
+                HttpStatus.UNAUTHORIZED.value(), HttpStatus.UNAUTHORIZED.getReasonPhrase(),
+                mensaje, ProblemDetails.TYPE_BLANK, request.getRequestURI())));
     }
 }
