@@ -2,12 +2,17 @@ package com.example.DA2Back.config;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.dao.ConcurrencyFailureException;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.HttpStatusCode;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.security.access.AccessDeniedException;
+import org.springframework.security.core.AuthenticationException;
+import org.springframework.web.ErrorResponse;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.MissingServletRequestParameterException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
@@ -15,8 +20,9 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 
 import com.example.DA2Back.Seguridad.excepcion.*;
+import com.example.DA2Back.idempotencia.excepcion.ClaveIdempotenciaReutilizadaException;
+import com.example.DA2Back.pedidos.excepcion.PrecondicionFallidaException;
 
-import java.time.Instant;
 import java.util.Arrays;
 import java.util.Map;
 import java.util.NoSuchElementException;
@@ -27,6 +33,9 @@ import java.util.stream.Collectors;
  *
  * Mapea excepciones de negocio a respuestas HTTP estandarizadas,
  * evitando que los errores se propaguen como stack traces al cliente.
+ *
+ * Todas las respuestas de error usan el formato Problem Details (RFC 9457) con media type
+ * application/problem+json; ver {@link ProblemDetails}.
  */
 @RestControllerAdvice
 public class GlobalExceptionHandler {
@@ -35,8 +44,8 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler(CambioPasswordInvalidoException.class)
     public ResponseEntity<Map<String, Object>> handleCambioPassword(CambioPasswordInvalidoException ex) {
-        return ResponseEntity.badRequest().body(Map.of("status", 400, "code", ex.getCodigo(),
-                "message", ex.getMessage()));
+        return problema(HttpStatus.BAD_REQUEST, ex.getMessage(), ProblemDetails.TYPE_BLANK,
+                Map.of("code", ex.getCodigo()));
     }
 
     /** JSON mal formado, campos no permitidos o null explicito rechazado por el DTO. */
@@ -211,9 +220,8 @@ public class GlobalExceptionHandler {
     }
 
     @ExceptionHandler(UsuarioBloqueadoException.class)
-    public ResponseEntity<Map<String, String>> handleBloqueado(UsuarioBloqueadoException ex) {
-        return ResponseEntity.status(HttpStatus.FORBIDDEN)
-                .body(Map.of("message", ex.getMessage()));
+    public ResponseEntity<Map<String, Object>> handleBloqueado(UsuarioBloqueadoException ex) {
+        return buildError(HttpStatus.FORBIDDEN, ex.getMessage());
     }
 
     @ExceptionHandler(TransicionInvalidaException.class)
@@ -244,16 +252,73 @@ public class GlobalExceptionHandler {
      */
     @ExceptionHandler(DemasiadosIntentosException.class)
     public ResponseEntity<Map<String, Object>> handleDemasiadosIntentos(DemasiadosIntentosException ex) {
-        HttpStatus status = HttpStatus.TOO_MANY_REQUESTS;
-        return ResponseEntity.status(status)
+        ResponseEntity<Map<String, Object>> base = problema(HttpStatus.TOO_MANY_REQUESTS,
+                ex.getMessage() != null ? ex.getMessage() : "Demasiados intentos",
+                ProblemDetails.TYPE_BLANK,
+                Map.of("retryAfterSeconds", ex.getRetryAfterSeconds()));
+        return ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS)
                 .header(HttpHeaders.RETRY_AFTER, String.valueOf(ex.getRetryAfterSeconds()))
-                .body(Map.of(
-                        "timestamp", Instant.now().toString(),
-                        "status", status.value(),
-                        "error", status.getReasonPhrase(),
-                        "message", ex.getMessage() != null ? ex.getMessage() : "Demasiados intentos",
-                        "retryAfterSeconds", ex.getRetryAfterSeconds()
-                ));
+                .contentType(MediaType.APPLICATION_PROBLEM_JSON)
+                .body(base.getBody());
+    }
+
+    // -------------------------------------------------------------------------
+    /*
+     * Eje C: semantica HTTP de concurrencia e idempotencia
+     */
+
+    /** If-Match desactualizado: el pedido cambio desde que el cliente lo leyo → 412 Precondition Failed. */
+    @ExceptionHandler(PrecondicionFallidaException.class)
+    public ResponseEntity<Map<String, Object>> handlePrecondicionFallida(PrecondicionFallidaException ex) {
+        return problema(HttpStatus.PRECONDITION_FAILED, ex.getMessage(),
+                ProblemDetails.TYPE_PRECONDICION_FALLIDA, null);
+    }
+
+    /** Idempotency-Key reutilizada con un cuerpo distinto → 422 Unprocessable Content. */
+    @ExceptionHandler(ClaveIdempotenciaReutilizadaException.class)
+    public ResponseEntity<Map<String, Object>> handleClaveIdempotenciaReutilizada(
+            ClaveIdempotenciaReutilizadaException ex) {
+        return problema(HttpStatus.UNPROCESSABLE_ENTITY, ex.getMessage(),
+                ProblemDetails.TYPE_IDEMPOTENCY_KEY_REUTILIZADA, null);
+    }
+
+    /**
+     * Deadlock, timeout de lock o version optimista vencida: la operacion no se aplico y se puede
+     * reintentar tal cual → 409 Conflict (no 500: no es un error del servidor).
+     */
+    @ExceptionHandler(ConcurrencyFailureException.class)
+    public ResponseEntity<Map<String, Object>> handleConcurrencia(ConcurrencyFailureException ex) {
+        log.warn("Conflicto de concurrencia: {}", ex.getClass().getSimpleName());
+        return problema(HttpStatus.CONFLICT,
+                "La operación entró en conflicto con otra en curso; reintentá en unos instantes",
+                ProblemDetails.TYPE_CONFLICTO_CONCURRENCIA, null);
+    }
+
+    /** Autenticacion fallida dentro de un controlador → 401 (mismo texto que el filtro JWT). */
+    @ExceptionHandler(AuthenticationException.class)
+    public ResponseEntity<Map<String, Object>> handleAutenticacion(AuthenticationException ex) {
+        return buildError(HttpStatus.UNAUTHORIZED, "Se requiere autenticación");
+    }
+
+    /**
+     * Red de seguridad: cualquier excepcion que ningun handler anterior haya tomado.
+     *  - Las que ya traen su codigo HTTP (metodo no soportado 405, media type 415, ruta inexistente 404,
+     *    ResponseStatusException, etc., todas ErrorResponse) conservan ese codigo y sus cabeceras (Allow...).
+     *  - El resto es un 500 con mensaje generico: el detalle (clases, SQL, stack trace) va solo al log.
+     */
+    @ExceptionHandler(Exception.class)
+    public ResponseEntity<Map<String, Object>> handleInesperada(Exception ex) {
+        if (ex instanceof ErrorResponse errorResponse) {
+            ResponseEntity<Map<String, Object>> base = problema(errorResponse.getStatusCode(),
+                    errorResponse.getBody().getDetail(), ProblemDetails.TYPE_BLANK, null);
+            return ResponseEntity.status(base.getStatusCode())
+                    .headers(errorResponse.getHeaders())
+                    .contentType(MediaType.APPLICATION_PROBLEM_JSON)
+                    .body(base.getBody());
+        }
+        log.error("Error no controlado", ex);
+        return buildError(HttpStatus.INTERNAL_SERVER_ERROR,
+                "Ocurrió un error interno. Reintentá más tarde.");
     }
 
     // -------------------------------------------------------------------------
@@ -261,12 +326,22 @@ public class GlobalExceptionHandler {
     private ResponseEntity<Map<String, Object>> buildError(
             HttpStatus status, String message) {
 
-        return ResponseEntity.status(status).body(Map.of(
-                "timestamp", Instant.now().toString(),
-                "status",    status.value(),
-                "error",     status.getReasonPhrase(),
-                "message",   message != null ? message : "Sin detalle"
-        ));
+        return problema(status, message, ProblemDetails.TYPE_BLANK, null);
+    }
+
+    /** Arma la respuesta application/problem+json (RFC 9457) con las extensiones indicadas. */
+    private ResponseEntity<Map<String, Object>> problema(
+            HttpStatusCode status, String detalle, String type, Map<String, Object> extensiones) {
+
+        HttpStatus conocido = HttpStatus.resolve(status.value());
+        String titulo = conocido != null ? conocido.getReasonPhrase() : "Error";
+        Map<String, Object> cuerpo = ProblemDetails.cuerpo(status.value(), titulo, detalle, type);
+        if (extensiones != null) {
+            cuerpo.putAll(extensiones);
+        }
+        return ResponseEntity.status(status)
+                .contentType(MediaType.APPLICATION_PROBLEM_JSON)
+                .body(cuerpo);
     }
 
 }

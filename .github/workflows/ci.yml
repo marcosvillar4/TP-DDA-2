@@ -134,6 +134,36 @@ jobs:
           path: DA2Back/target/pit-reports
           retention-days: 30
 
+  # --------------------------------------------------------- testcontainers
+  # Eje C: MySQL y ActiveMQ REALES en contenedor (Testcontainers). Las clases *IT quedan fuera de
+  # `mvn verify` (surefire solo toma *Test), asi que se corren aca de forma explicita.
+  resiliencia-testcontainers:
+    name: Resiliencia - MySQL + ActiveMQ reales (Testcontainers)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: DA2Back
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: ${{ env.JAVA_VERSION }}
+          cache: maven
+      - name: Pruebas de resiliencia (idempotencia, mensaje duplicado, DLQ, caida del broker)
+        run: >
+          mvn -B -ntp -Djacoco.skip=true test
+          -Dtest='*ResilienciaIT'
+          -Dsurefire.failIfNoSpecifiedTests=false
+      - name: Publicar reportes
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: resiliencia-reportes
+          path: DA2Back/target/surefire-reports
+          retention-days: 30
+
   # ---------------------------------------------------------------- frontend
   frontend:
     name: Frontend - lint, tests, build
@@ -305,7 +335,7 @@ jobs:
   ci-ok:
     name: CI - resultado global
     if: always()
-    needs: [backend, flaky-check, mutation, frontend, secrets-scan, dependency-scan, docker-smoke]
+    needs: [backend, flaky-check, mutation, resiliencia-testcontainers, frontend, secrets-scan, dependency-scan, docker-smoke]
     runs-on: ubuntu-latest
     steps:
       - name: Falla si algun job fallo o se cancelo

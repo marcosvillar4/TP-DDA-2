@@ -32,6 +32,7 @@ import com.example.DA2Back.notificacion.negocio.NotificacionService;
 import com.example.DA2Back.cotizacion.dto.CotizacionDTO;
 import com.example.DA2Back.cotizacion.negocio.ServicioDeCotizacion;
 import com.example.DA2Back.pedidos.negocio.evento.PedidoListoParaRetirarEvent;
+import com.example.DA2Back.pedidos.excepcion.PrecondicionFallidaException;
 import com.example.DA2Back.transportista.negocio.ServicioDeTransportistas;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.ApplicationEventPublisher;
@@ -82,7 +83,7 @@ public class ServicioDePedidosImpl implements ServicioDePedidos {
     // Creación
     // -------------------------------------------------------------------------
 
-        @Override
+    @Override
     @Transactional
     public PedidoResponseDTO crearPedido(CrearPedidoDTO dto, Usuario usuario) {
         var alcance = accesoPedidos.resolver(usuario, Rol.ADMIN, Rol.COMERCIO);
@@ -268,12 +269,19 @@ public class ServicioDePedidosImpl implements ServicioDePedidos {
      * Marca listo para retirar un pedido propio: CREADO -> LISTO_PARA_RETIRAR.
      * La asignacion posterior se centraliza en asignarRepartidor.
      */
-        @Override
+    @Override
     @Transactional
     public PedidoResponseDTO marcarListoParaRetirar(Long id, Usuario usuario) {
+        return marcarListoParaRetirar(id, usuario, null);
+    }
+
+    @Override
+    @Transactional
+    public PedidoResponseDTO marcarListoParaRetirar(Long id, Usuario usuario, String ifMatch) {
         var alcance = accesoPedidos.resolver(usuario, Rol.ADMIN, Rol.COMERCIO, Rol.DEPOSITO);
         Pedido pedido = buscarPedidoParaTransicion(id);
         alcance.validarPedido(pedido);
+        verificarPrecondicion(pedido, ifMatch);
         validarDepositoDelComercio(pedido.getComercioId(), pedido.getDepositoId());
         if (pedido.getTipoEnvio() == TipoEnvio.EXTERNO) {
             throw new IllegalStateException(
@@ -293,9 +301,16 @@ public class ServicioDePedidosImpl implements ServicioDePedidos {
     @Override
     @Transactional
     public PedidoResponseDTO marcarConTransportista(Long id, Usuario usuario) {
+        return marcarConTransportista(id, usuario, null);
+    }
+
+    @Override
+    @Transactional
+    public PedidoResponseDTO marcarConTransportista(Long id, Usuario usuario, String ifMatch) {
         var alcance = accesoPedidos.resolver(usuario, Rol.ADMIN, Rol.COMERCIO);
         Pedido pedido = buscarPedidoParaTransicion(id);
         alcance.validarPedido(pedido);
+        verificarPrecondicion(pedido, ifMatch);
         if (pedido.getTipoEnvio() != TipoEnvio.EXTERNO) {
             throw new IllegalStateException("La transición CON_TRANSPORTISTA solo aplica a envíos externos");
         }
@@ -312,9 +327,16 @@ public class ServicioDePedidosImpl implements ServicioDePedidos {
     @Override
     @Transactional
     public PedidoResponseDTO marcarEnviado(Long id, Usuario usuario) {
+        return marcarEnviado(id, usuario, null);
+    }
+
+    @Override
+    @Transactional
+    public PedidoResponseDTO marcarEnviado(Long id, Usuario usuario, String ifMatch) {
         var alcance = accesoPedidos.resolver(usuario, Rol.ADMIN, Rol.COMERCIO);
         Pedido pedido = buscarPedidoParaTransicion(id);
         alcance.validarPedido(pedido);
+        verificarPrecondicion(pedido, ifMatch);
         if (pedido.getTipoEnvio() != TipoEnvio.EXTERNO) {
             throw new IllegalStateException("La transición enviado solo aplica a envíos externos");
         }
@@ -330,7 +352,14 @@ public class ServicioDePedidosImpl implements ServicioDePedidos {
     @Override
     @Transactional
     public PedidoResponseDTO asignarRepartidor(Long pedidoId, Long repartidorId) {
+        return asignarRepartidor(pedidoId, repartidorId, null);
+    }
+
+    @Override
+    @Transactional
+    public PedidoResponseDTO asignarRepartidor(Long pedidoId, Long repartidorId, String ifMatch) {
         Pedido pedido = buscarPedidoParaAsignar(pedidoId);
+        verificarPrecondicion(pedido, ifMatch);
         Repartidor repartidor = repartidorRepository.findByIdForUpdate(repartidorId)
                 .orElseThrow(() -> new NoSuchElementException(
                         "Repartidor con id=" + repartidorId + " no encontrado"));
@@ -375,10 +404,17 @@ public class ServicioDePedidosImpl implements ServicioDePedidos {
     /**
      * Confirma el retiro: ASIGNADO -> RETIRADO.
      */
-        @Override
+    @Override
     @Transactional
     public PedidoResponseDTO marcarRetirado(Long id) {
+        return marcarRetirado(id, null);
+    }
+
+    @Override
+    @Transactional
+    public PedidoResponseDTO marcarRetirado(Long id, String ifMatch) {
         Pedido pedido = buscarPedidoParaTransicion(id);
+        verificarPrecondicion(pedido, ifMatch);
         validarRepartidorAsignadoOperativo(pedido, null);
         resolverEstado.resolver(pedido.getEstado()).marcarRetirado(pedido);
         pedido.getRepartidor().setEstado(EstadoRepartidor.EN_ENTREGA);
@@ -404,7 +440,14 @@ public class ServicioDePedidosImpl implements ServicioDePedidos {
     @Override
     @Transactional
     public PedidoResponseDTO iniciarViaje(Long id) {
+        return iniciarViaje(id, null);
+    }
+
+    @Override
+    @Transactional
+    public PedidoResponseDTO iniciarViaje(Long id, String ifMatch) {
         Pedido pedido = buscarPedidoParaTransicion(id);
+        verificarPrecondicion(pedido, ifMatch);
         validarRepartidorAsignadoOperativo(pedido, null);
         resolverEstado.resolver(pedido.getEstado()).iniciarViaje(pedido);
         pedido.getRepartidor().setEstado(EstadoRepartidor.EN_ENTREGA);
@@ -434,7 +477,14 @@ public class ServicioDePedidosImpl implements ServicioDePedidos {
     @Override
     @Transactional
     public PedidoResponseDTO entregar(Long id) {
+        return entregar(id, null);
+    }
+
+    @Override
+    @Transactional
+    public PedidoResponseDTO entregar(Long id, String ifMatch) {
         Pedido pedido = buscarPedidoParaTransicion(id);
+        verificarPrecondicion(pedido, ifMatch);
         validarRepartidorAsignadoOperativo(pedido, null);
         resolverEstado.resolver(pedido.getEstado()).entregar(pedido);
         pedidosRepository.save(pedido);
@@ -462,9 +512,16 @@ public class ServicioDePedidosImpl implements ServicioDePedidos {
     @Override
     @Transactional
     public PedidoResponseDTO cancelar(Long id, Usuario usuario) {
+        return cancelar(id, usuario, null);
+    }
+
+    @Override
+    @Transactional
+    public PedidoResponseDTO cancelar(Long id, Usuario usuario, String ifMatch) {
         var alcance = accesoPedidos.resolver(usuario, Rol.ADMIN, Rol.COMERCIO);
         Pedido pedido = buscarPedidoParaTransicion(id);
         alcance.validarPedido(pedido);
+        verificarPrecondicion(pedido, ifMatch);
         // Mismo orden que las otras transiciones: pedido, repartidor y luego stock.
         if (pedido.getRepartidor() != null) {
             pedido.setRepartidor(repartidorRepository.findByIdForUpdate(pedido.getRepartidor().getId())
@@ -490,6 +547,22 @@ public class ServicioDePedidosImpl implements ServicioDePedidos {
         return pedidosRepository.findById(id)
                 .orElseThrow(() -> new NoSuchElementException(
                         "Pedido con id=" + id + " no encontrado"));
+    }
+
+    /**
+     * Precondicion HTTP (If-Match). Se evalua con el pedido ya bloqueado (SELECT ... FOR UPDATE) y
+     * antes de aplicar la transicion, de modo que no hay ventana entre el chequeo y la escritura:
+     * si el ETag recibido no coincide con el estado actual se responde 412 y no se modifica nada.
+     * Sin If-Match (null) el comportamiento es el de siempre.
+     */
+    private void verificarPrecondicion(Pedido pedido, String ifMatch) {
+        if (ifMatch == null) {
+            return;
+        }
+        if (!EtagPedido.coincide(ifMatch, EtagPedido.de(pedido))) {
+            throw new PrecondicionFallidaException(
+                    "El pedido cambió desde que lo consultaste: el ETag de If-Match no coincide con el estado actual");
+        }
     }
 
     private Pedido buscarPedidoParaAsignar(Long id) {
