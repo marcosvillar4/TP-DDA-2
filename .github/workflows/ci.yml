@@ -304,6 +304,26 @@ jobs:
           path: newman-results-*.xml
           if-no-files-found: ignore
           retention-days: 30
+      - name: E2E - Playwright (6 escenarios criticos en navegador, criterio F4)
+        if: hashFiles('e2e/package.json') != ''
+        working-directory: e2e
+        env:
+          BASE_URL: http://localhost:3000
+          API_URL: http://localhost:8081
+        run: |
+          npm ci --no-audit --no-fund
+          npx playwright install --with-deps chromium
+          npm test
+      - name: Publicar reporte Playwright E2E
+        if: always() && hashFiles('e2e/package.json') != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-e2e-reporte
+          path: |
+            e2e/e2e-results.xml
+            e2e/playwright-report
+          if-no-files-found: ignore
+          retention-days: 30
       - name: Carga - k6 (50 VUs, 5 min, p95 < 500 ms) segun perf/load.js
         if: hashFiles('perf/load.js') != ''
         uses: grafana/setup-k6-action@v1
