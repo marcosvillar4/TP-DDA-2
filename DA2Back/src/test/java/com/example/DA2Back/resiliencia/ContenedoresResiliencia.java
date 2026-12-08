@@ -89,8 +89,12 @@ final class ContenedoresResiliencia {
     }
 
     static String urlBroker(int maximoReentregas) {
-        return "tcp://" + ACTIVEMQ.getHost() + ":" + PUERTO_BROKER_HOST
-                + "?jms.redeliveryPolicy.maximumRedeliveries=" + maximoReentregas
+        // failover: el cliente reconecta solo cuando el broker vuelve (publicador y consumidor), sin que la
+        // ConnectionFactory quede con una conexion rota. "timeout" acota los envios con el broker caido:
+        // fallan rapido (el publicador lo captura y el pedido queda para asignacion manual) en vez de colgarse.
+        return "failover:(tcp://" + ACTIVEMQ.getHost() + ":" + PUERTO_BROKER_HOST + ")"
+                + "?timeout=3000&initialReconnectDelay=200&maxReconnectDelay=2000&maxReconnectAttempts=-1"
+                + "&jms.redeliveryPolicy.maximumRedeliveries=" + maximoReentregas
                 + "&jms.redeliveryPolicy.initialRedeliveryDelay=200"
                 + "&jms.redeliveryPolicy.redeliveryDelay=200";
     }
