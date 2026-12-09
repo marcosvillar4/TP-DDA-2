@@ -1,0 +1,302 @@
+﻿Summary,Issue Type,Priority,Labels,Status,Assignee,Description,Parent HU,Severity
+CP-01 [HU-01] POST /auth/login,Task,High,caso-de-prueba positivo HU-01,Done,,"Precondición: Usuario COMERCIO VALIDADO
+Datos: urbanshoes@da2back.com / admin123
+Pasos: POST /auth/login
+Esperado: 200; JWT iss=logired-api; exp-iat<=900 s; refreshToken
+Test: SecW02TokenAccesoIntegrationTest, JwtServiceTest, E2E-01",HU-01,
+CP-02 [HU-01] 5x POST /auth/login,Task,High,caso-de-prueba borde HU-01,Done,,"Precondición: Usuario con 4 fallos
+Datos: 4 claves malas y luego la correcta
+Pasos: 5x POST /auth/login
+Esperado: Quinto login correcto: 200; contador en 0
+Test: SecW01BloqueoPorIntentosFallidosIntegrationTest, LimiteAntesDeBloqueoTest",HU-01,
+CP-03 [HU-01] 5x POST /auth/login,Task,High,caso-de-prueba borde HU-01,Done,,"Precondición: Usuario con 0 intentos
+Datos: 5 claves inválidas
+Pasos: 5x POST /auth/login
+Esperado: Intentos 1-4: 401; intento 5: 429 + Retry-After 900; BLOQUEADO
+Test: SecW01BloqueoPorIntentosFallidosIntegrationTest, Newman 01",HU-01,
+CP-04 [HU-01] GET /usuarios/me,Task,High,caso-de-prueba negativo HU-01,Done,,"Precondición: JWT manipulado
+Datos: vencido / firma alterada / alg=none / otro emisor / sin iss
+Pasos: GET /usuarios/me
+Esperado: 401 en todas las variantes
+Test: SecW02TokenAccesoIntegrationTest, JwtServiceTest",HU-01,
+CP-05 [HU-01] POST /auth/login x2,Task,High,caso-de-prueba negativo HU-01,Done,,"Precondición: Usuario existente e inexistente
+Datos: email inexistente; clave errónea
+Pasos: POST /auth/login x2
+Esperado: 401 con idéntico mensaje (sin enumeración)
+Test: SecW01BloqueoPorIntentosFallidosIntegrationTest",HU-01,
+CP-06 [HU-02] POST /auth/refresh,Task,High,caso-de-prueba positivo HU-02,Done,,"Precondición: Sesión con refreshToken
+Datos: refreshToken vigente
+Pasos: POST /auth/refresh
+Esperado: 200; nuevo JWT y refreshToken distinto
+Test: SecW03RefreshTokenLogoutIntegrationTest, RefreshTokenServiceTest",HU-02,
+CP-07 [HU-02] Click Cerrar sesión,Task,High,caso-de-prueba positivo HU-02,Done,,"Precondición: Sesión activa en navegador
+Datos: Logout desde Topbar
+Pasos: Click Cerrar sesión
+Esperado: 200; sesión local limpia; vuelve al login
+Test: E2E-05, sessionRegression.test.mjs",HU-02,
+CP-08 [HU-02] POST /logout -> POST /refresh,Task,High,caso-de-prueba negativo HU-02,Done,,"Precondición: Sesión cerrada
+Datos: refreshToken revocado
+Pasos: POST /logout -> POST /refresh
+Esperado: Refresh posterior: 401
+Test: SecW03RefreshTokenLogoutIntegrationTest, E2E-05",HU-02,
+CP-09 [HU-02] POST /auth/refresh con token usado,Task,High,caso-de-prueba negativo HU-02,Done,,"Precondición: Token ya rotado
+Datos: refreshToken anterior
+Pasos: POST /auth/refresh con token usado
+Esperado: 401 y revocación de todas las sesiones del usuario
+Test: RefreshTokenServiceTest",HU-02,
+CP-10 [HU-03] POST /auth/register,Task,High,caso-de-prueba positivo HU-03,Done,,"Precondición: Sin autenticación
+Datos: Datos válidos de REPARTIDOR
+Pasos: POST /auth/register
+Esperado: 201; estado EN_EVALUACION
+Test: RegistroRepartidorIntegrationTest",HU-03,
+CP-11 [HU-03] PATCH /usuarios/me,Task,Medium,caso-de-prueba positivo HU-03,Done,,"Precondición: Usuario autenticado
+Datos: nombre y teléfono válidos
+Pasos: PATCH /usuarios/me
+Esperado: 200; persiste; sin contraseña en la respuesta
+Test: MiPerfilIntegrationTest, perfil.test.mjs",HU-03,
+CP-12 [HU-03] POST /auth/register,Task,High,caso-de-prueba negativo HU-03,Done,,"Precondición: Sin autenticación
+Datos: rol ADMIN
+Pasos: POST /auth/register
+Esperado: 400; no se crea usuario
+Test: AuditoriaSeguridadB2B5B6B9IntegrationTest",HU-03,
+CP-13 [HU-03] POST /auth/register,Task,High,caso-de-prueba negativo HU-03,Done,,"Precondición: Sin autenticación
+Datos: estado VALIDADO, id 999999
+Pasos: POST /auth/register
+Esperado: 201 pero estado EN_EVALUACION e id del servidor (mass assignment)
+Test: AuditoriaSeguridadB2B5B6B9IntegrationTest, RegistroRepartidorIntegrationTest",HU-03,
+CP-14 [HU-03] PATCH /usuarios/me/password,Task,High,caso-de-prueba borde HU-03,Done,,"Precondición: Usuario autenticado
+Datos: clave <8, igual a la actual, exceso de cambios
+Pasos: PATCH /usuarios/me/password
+Esperado: 400/422/429; sesión abierta
+Test: CambiarMiPasswordIntegrationTest, LimiteCambioPasswordTest, password.test.mjs",HU-03,
+CP-15 [HU-04] GET /productos/comercio/A,Task,High,caso-de-prueba positivo HU-04,Done,,"Precondición: COMERCIO dueño de A
+Datos: comercioId A
+Pasos: GET /productos/comercio/A
+Esperado: 200 con productos de A
+Test: ProductoSecurityIntegrationTest",HU-04,
+CP-16 [HU-04] GET recursos,Task,Medium,caso-de-prueba positivo HU-04,Done,,"Precondición: ADMIN autenticado
+Datos: recursos de varios comercios
+Pasos: GET recursos
+Esperado: 200
+Test: SecW06AutorizacionServidorIntegrationTest",HU-04,
+CP-17 [HU-04] GET /productos/comercio/B; POST /productos,Task,High,caso-de-prueba negativo HU-04,Done,,"Precondición: COMERCIO dueño de A
+Datos: comercioId B
+Pasos: GET /productos/comercio/B; POST /productos
+Esperado: 403 (BOLA/IDOR); sin cambios
+Test: ProductoSecurityIntegrationTest, PedidoOwnershipIntegrationTest, SecW06",HU-04,
+CP-18 [HU-04] POST /depositos,Task,High,caso-de-prueba negativo HU-04,Done,,"Precondición: REPARTIDOR autenticado
+Datos: payload válido de depósito
+Pasos: POST /depositos
+Esperado: 403 (BFLA); snapshot SHA-256 idéntico
+Test: DepositoSecurityIntegrationTest, SecurityCriteriaMySqlIT",HU-04,
+CP-19 [HU-04] page.goto,Task,High,caso-de-prueba negativo HU-04,Done,,"Precondición: COMERCIO/REPARTIDOR en navegador
+Datos: URL /usuarios o /pedidos/nuevo
+Pasos: page.goto
+Esperado: RoleGuard redirige a /dashboard
+Test: E2E-02, routePermissions.test.mjs",HU-04,
+CP-20 [HU-05] POST /api/pedidos (cant. 2),Task,High,caso-de-prueba positivo HU-05,Done,,"Precondición: COMERCIO con depósito
+Datos: producto con stock 20
+Pasos: POST /api/pedidos (cant. 2)
+Esperado: 201; stock 18
+Test: PedidoStockIntegrationTest, ItemInventarioServiceTest",HU-05,
+CP-21 [HU-05] Descontar stock,Task,Medium,caso-de-prueba borde HU-05,Done,,"Precondición: Ítem con stock mínimo 5
+Datos: descuento que deja stock 4
+Pasos: Descontar stock
+Esperado: Aparece en alertas de stock
+Test: ItemInventarioServiceTest, InventarioServiceTest",HU-05,
+CP-22 [HU-05] POST /api/pedidos,Task,High,caso-de-prueba negativo HU-05,Done,,"Precondición: Stock = 1
+Datos: cantidad 2
+Pasos: POST /api/pedidos
+Esperado: Rechazo; stock sigue en 1
+Test: PedidoStockIntegrationTest",HU-05,
+CP-23 [HU-05] 2 hilos crearPedido,Task,High,caso-de-prueba borde HU-05,Done,,"Precondición: Stock = 1
+Datos: 2 pedidos concurrentes
+Pasos: 2 hilos crearPedido
+Esperado: 1 éxito y 1 rechazo; stock 0
+Test: PedidoStockIntegrationTest",HU-05,
+CP-24 [HU-06] /pedidos/nuevo -> crear -> detalle,Task,High,caso-de-prueba positivo HU-06,Done,,"Precondición: COMERCIO en navegador
+Datos: producto + destino
+Pasos: /pedidos/nuevo -> crear -> detalle
+Esperado: Pedido creado con cotización y visible en detalle
+Test: E2E-03, LogiRedIntegrationTest, RepartidorCicloEntregaIntegrationTest",HU-06,
+CP-25 [HU-06] DELETE /api/pedidos/{id}/cancelar,Task,High,caso-de-prueba positivo HU-06,Done,,"Precondición: Pedido CREADO
+Datos: cancelar
+Pasos: DELETE /api/pedidos/{id}/cancelar
+Esperado: CANCELADO; stock restituido
+Test: E2E-03, ServicioDePedidosImplFlujoTest",HU-06,
+CP-26 [HU-06] Matriz estado x acción,Task,High,caso-de-prueba negativo HU-06,Done,,"Precondición: Pedido CANCELADO/ENTREGADO
+Datos: todas las transiciones no permitidas
+Pasos: Matriz estado x acción
+Esperado: TransicionInvalida -> 409
+Test: EstadoPedidoTransicionesTest (parametrizado), GlobalExceptionHandlerStatusTest",HU-06,
+CP-27 [HU-06] DELETE .../cancelar,Task,High,caso-de-prueba negativo HU-06,Done,,"Precondición: Pedido ENTREGADO
+Datos: cancelar de nuevo
+Pasos: DELETE .../cancelar
+Esperado: 409; stock e historial intactos
+Test: ApiResilienciaHttpIntegrationTest",HU-06,
+CP-28 [HU-06] Cotizar,Task,Medium,caso-de-prueba borde HU-06,Done,,"Precondición: Proveedor de mapas caído
+Datos: dirección válida
+Pasos: Cotizar
+Esperado: Cálculo local; sin 5xx
+Test: ServicioMapasTest, GoogleMapsProveedorMapasTest, ServicioDeCotizacionTest",HU-06,
+CP-29 [HU-07] Publicar tras commit,Task,High,caso-de-prueba positivo HU-07,Done,,"Precondición: Pedido LISTO + repartidor DISPONIBLE
+Datos: evento listo-para-retirar
+Pasos: Publicar tras commit
+Esperado: Pedido ASIGNADO
+Test: PedidoAsignacionAsincronaIntegrationTest, MensajeriaPedidosUnitTest",HU-07,
+CP-30 [HU-07] Publicar 2 veces,Task,High,caso-de-prueba borde HU-07,Done,,"Precondición: ActiveMQ real
+Datos: mensaje duplicado
+Pasos: Publicar 2 veces
+Esperado: Procesado una sola vez
+Test: MensajeriaResilienciaIT",HU-07,
+CP-31 [HU-07] Publicar,Task,High,caso-de-prueba negativo HU-07,Done,,"Precondición: ActiveMQ real
+Datos: mensaje inválido / N fallas
+Pasos: Publicar
+Esperado: Termina en ActiveMQ.DLQ; reproceso posible
+Test: MensajeriaResilienciaIT",HU-07,
+CP-32 [HU-07] docker compose stop/start activemq,Task,High,caso-de-prueba negativo HU-07,Done,,"Precondición: Stack completo
+Datos: stop/start de activemq
+Pasos: docker compose stop/start activemq
+Esperado: Backend responde 200; sin pérdida de mensajes encolados
+Test: MensajeriaResilienciaIT, CI docker-smoke",HU-07,
+CP-33 [HU-08] Llamada SOAP,Task,Medium,caso-de-prueba positivo HU-08,Done,,"Precondición: Legado SOAP arriba
+Datos: cotización y alta de envío
+Pasos: Llamada SOAP
+Esperado: Código de envío y seguimiento según WSDL
+Test: TransportistaLegadoContratoTest, TransportistaSoapAdapterTest",HU-08,
+CP-34 [HU-08] Invocar adaptador,Task,Medium,caso-de-prueba negativo HU-08,Done,,"Precondición: Legado devuelve Fault
+Datos: Fault de negocio y técnico
+Pasos: Invocar adaptador
+Esperado: Error mapeado; Fault no filtrado
+Test: TransportistaSoapAdapterTest, GlobalExceptionHandlerTransportistaTest",HU-08,
+CP-35 [HU-08] interpretar(),Task,High,caso-de-prueba negativo HU-08,Done,,"Precondición: Respuesta con DOCTYPE
+Datos: entidad SYSTEM file:///etc/passwd
+Pasos: interpretar()
+Esperado: Rechazado; entidad no resuelta
+Test: SoapEnvioClientTest, TransportistaLegadoContratoTest",HU-08,
+CP-36 [HU-08] Invocar 4 veces,Task,Medium,caso-de-prueba borde HU-08,Done,,"Precondición: 3 timeouts/faults seguidos
+Datos: fallas simuladas
+Pasos: Invocar 4 veces
+Esperado: Circuito abierto; sin hilos colgados
+Test: CircuitBreakerTest, SoapEnvioClientTest",HU-08,
+CP-37 [HU-09] Pagar,Task,Medium,caso-de-prueba positivo HU-09,Done,,"Precondición: Pedido pendiente de pago
+Datos: tarjeta Luhn válida
+Pasos: Pagar
+Esperado: Pago registrado
+Test: PagoServiceTest, ValidadorMedioPagoTest",HU-09,
+CP-38 [HU-09] Pagar,Task,Medium,caso-de-prueba positivo HU-09,Done,,"Precondición: Pedido pendiente
+Datos: CBU válido
+Pasos: Pagar
+Esperado: Pago registrado
+Test: ValidadorMedioPagoTest, pagoValidacion.test.mjs",HU-09,
+CP-39 [HU-09] Pagar,Task,Medium,caso-de-prueba negativo HU-09,Done,,"Precondición: Pedido pendiente
+Datos: tarjeta inválida / CBU inválido / pasarela rechaza
+Pasos: Pagar
+Esperado: 422; sin cobro duplicado
+Test: PagoServiceTest, PasarelaPagoSimuladaTest, PagoRegistradorTest",HU-09,
+CP-40 [HU-10] POST /api/pedidos,Task,High,caso-de-prueba positivo HU-10,Done,,"Precondición: COMERCIO autenticado
+Datos: Idempotency-Key nueva
+Pasos: POST /api/pedidos
+Esperado: 201 con ETag
+Test: ApiResilienciaHttpIntegrationTest",HU-10,
+CP-41 [HU-10] 6 hilos,Task,High,caso-de-prueba borde HU-10,Done,,"Precondición: MySQL real
+Datos: 6 POST con la misma clave
+Pasos: 6 hilos
+Esperado: 1 pedido; Idempotent-Replayed: true
+Test: ApiMySqlResilienciaIT, ServicioIdempotenciaTest",HU-10,
+CP-42 [HU-10] POST /api/pedidos,Task,High,caso-de-prueba negativo HU-10,Done,,"Precondición: Clave ya usada
+Datos: mismo key, otro cuerpo
+Pasos: POST /api/pedidos
+Esperado: 422
+Test: ApiResilienciaHttpIntegrationTest",HU-10,
+CP-43 [HU-10] DELETE .../cancelar,Task,High,caso-de-prueba negativo HU-10,Done,,"Precondición: Pedido con ETag
+Datos: 2 cancelaciones con el mismo If-Match
+Pasos: DELETE .../cancelar
+Esperado: 200 y 412; sin doble restitución
+Test: ApiMySqlResilienciaIT, EtagPedidoTest",HU-10,
+CP-44 [HU-10] Provocar errores,Task,High,caso-de-prueba negativo HU-10,Done,,"Precondición: Cualquier error
+Datos: excepciones de dominio y de validación
+Pasos: Provocar errores
+Esperado: application/problem+json; sin stack trace
+Test: GlobalExceptionHandlerProblemDetailsTest, ProblemDetailsTest, ProblemaAccessDeniedHandlerTest",HU-10,
+CP-45 [HU-11] k6 run perf/load.js,Task,High,caso-de-prueba positivo HU-11,Done,,"Precondición: Stack arriba
+Datos: 50 VUs, 5 min
+Pasos: k6 run perf/load.js
+Esperado: p95<500 ms por endpoint; error<1%
+Test: perf/load.js (CI docker-smoke)",HU-11,
+CP-46 [HU-11] Abrir login y dashboard,Task,High,caso-de-prueba borde HU-11,Done,,"Precondición: Navegador
+Datos: 360/768/1280 px
+Pasos: Abrir login y dashboard
+Esperado: Sin desborde ni errores JS
+Test: E2E-06",HU-11,
+CP-47 [HU-11] OPTIONS preflight,Task,High,caso-de-prueba negativo HU-11,Done,,"Precondición: Endpoint público
+Datos: Origin https://atacante.example
+Pasos: OPTIONS preflight
+Esperado: 403 sin Access-Control-Allow-Origin
+Test: AuditoriaSeguridadB2B5B6B9IntegrationTest",HU-11,
+CP-48 [HU-11] POST login / productos,Task,High,caso-de-prueba negativo HU-11,Done,,"Precondición: Endpoints con texto
+Datos: ' OR 1=1 --, <script>
+Pasos: POST login / productos
+Esperado: Sin alteración de datos; JSON sin ejecución
+Test: AuditoriaSeguridadB2B5B6B9IntegrationTest",HU-11,
+CP-49 [HU-11] Login y captura de logs,Task,High,caso-de-prueba negativo HU-11,Done,,"Precondición: Login con logs capturados
+Datos: emails y claves
+Pasos: Login y captura de logs
+Esperado: Emails enmascarados; sin claves ni tokens
+Test: SecurityCriteriaMySqlIT, AuditoriaSeguridadB2B5B6B9IntegrationTest",HU-11,
+CP-50 [HU-11] axe-core WCAG 2.2 AA,Task,High,caso-de-prueba negativo HU-11,To Do,,"Precondición: Navegador
+Datos: login y dashboard
+Pasos: axe-core WCAG 2.2 AA
+Esperado: 0 violaciones critical
+Test: e2e/tests/accesibilidad.spec.mjs (NUEVO, aún no ejecutado)",HU-11,
+DEF-01 Arrancar con perfil dev y leer logs: aparecen credenciales (seeders) y,Bug,High,defecto cerrado,Done,,"Arrancar con perfil dev y leer logs: aparecen credenciales (seeders) y emails/direcciones sin enmascarar.
+Esperado/obtenido: Esperado: sin secretos ni PII en logs. Obtenido: contraseñas y emails en texto plano.
+Causa raíz: Logging de depuración en `AdminSeeder`/`DevDataSeeder`/`ControlIntentosLoginService` sin requisito de no registrar datos sensibles.
+Verificación: `SecurityCriteriaMySqlIT`, `AuditoriaSeguridadB2B5B6B9IntegrationTest`",HU-11,Crítica
+DEF-02 Enviar preflight con `Origin: http://192.168.1.50:5173` a un endpoint ,Bug,High,defecto cerrado,Done,,"Enviar preflight con `Origin: http://192.168.1.50:5173` a un endpoint con credenciales.
+Esperado/obtenido: Esperado: 403. Obtenido: origen aceptado por comodines (`localhost:*`, `192.168.*:*`, `10.*.*.*:*`) con `allowCredentials=true`.
+Causa raíz: Configuración CORS pensada para comodidad de desarrollo, sin lista explícita.
+Verificación: Preflight 200/403 en test y Newman; validación anti-`*` al arranque",HU-11,Crítica
+DEF-03 5 logins fallidos consecutivos.,Bug,High,defecto cerrado,Done,,"5 logins fallidos consecutivos.
+Esperado/obtenido: Esperado: 429 + `Retry-After`. Obtenido: 401.
+Causa raíz: Falta de criterio de aceptación de error explícito para el bloqueo.
+Verificación: `SecW01`, Newman",HU-01,Mayor
+DEF-04 Decodificar un JWT emitido.,Bug,High,defecto cerrado,Done,,"Decodificar un JWT emitido.
+Esperado/obtenido: Esperado: claim `iss` presente y exigido. Obtenido: ausente.
+Causa raíz: Requisito de emisor no incluido en el diseño inicial de `JwtService`.
+Verificación: `JwtServiceTest`, `SecW02`",HU-01,Mayor
+DEF-05 `POST /logout` y luego `POST /refresh` con el mismo token.,Bug,High,defecto cerrado,Done,,"`POST /logout` y luego `POST /refresh` con el mismo token.
+Esperado/obtenido: Esperado: 401 tras logout. Obtenido: `LogoutFilter` respondía 302 y el refresh seguía válido.
+Causa raíz: Filtro de logout por defecto de Spring Security y ausencia de revocación persistente.
+Verificación: `SecW03`, E2E-05",HU-02,Crítica
+"DEF-06 Usuario COMERCIO A consulta/modifica productos, depósitos o inventario",Bug,High,defecto cerrado,Done,,"Usuario COMERCIO A consulta/modifica productos, depósitos o inventario del comercio B.
+Esperado/obtenido: Esperado: 403. Obtenido: ownership no validado en todos los endpoints.
+Causa raíz: Validación de propiedad ausente en algunos servicios; solo se controlaba el rol.
+Verificación: `SecW06`, `PedidoOwnershipIntegrationTest`",HU-04,Crítica
+DEF-07 Ejecutar Trivy sobre Spring Boot 4.1.1.,Bug,High,defecto cerrado,Done,,"Ejecutar Trivy sobre Spring Boot 4.1.1.
+Esperado/obtenido: Esperado: 0 CVE críticas/altas. Obtenido: 14 (10 HIGH, 4 CRITICAL).
+Causa raíz: Dependencias transitivas desactualizadas (Jackson/Tomcat).
+Verificación: Trivy tras actualizar a 4.1.3: 0",HU-11,Crítica
+DEF-08 `git ls-files` lista `application.properties` pese a estar en `.gitign,Bug,High,defecto cerrado,Done,,"`git ls-files` lista `application.properties` pese a estar en `.gitignore`.
+Esperado/obtenido: Esperado: archivo no versionado. Obtenido: versionado.
+Causa raíz: Agregar al `.gitignore` no desversiona archivos ya trackeados.
+Verificación: Commit `cb7faf7`; gitleaks 0",HU-11,Menor
+DEF-09 Ejecutar `SecW01..03` en Windows.,Bug,High,defecto cerrado,Done,,"Ejecutar `SecW01..03` en Windows.
+Esperado/obtenido: Esperado: aserciones con tildes pasan. Obtenido: falsos fallos.
+Causa raíz: Doble codificación UTF-8 en archivos de test.
+Verificación: `mvn verify` 811/811",HU-01,Menor
+DEF-10 Una contraseña SMTP quedó en un commit histórico (docs/auditoria-segun,Bug,Highest,defecto abierto,To Do,,"Una contraseña SMTP quedó en un commit histórico (docs/auditoria-segunda-etapa-2026-11-05.md). gitleaks pasa en verde por el `.gitleaksignore`, pero la **revocación depende del dueño de la cuenta**.
+Esperado/obtenido: Esperado: credencial revocada. Obtenido: sin confirmación de rotación.
+Workaround/plan: Rotar/revocar la contraseña de aplicación y dejar constancia. **Mientras no se confirme, cuenta como Crítica abierta (máx. admitido: 0).**",HU-11,Crítica
+"DEF-11 Con el broker caído en el instante del commit, `listo-para-retirar` no",Bug,High,defecto abierto,To Do,,"Con el broker caído en el instante del commit, `listo-para-retirar` no encola el mensaje (best effort).
+Esperado/obtenido: Esperado: encolado garantizado (outbox). Obtenido: el pedido queda `LISTO_PARA_RETIRAR` sin asignación automática.
+Workaround/plan: Workaround documentado: asignar manualmente (`PATCH /api/pedidos/{id}/asignar/{repartidorId}`). Plan: Outbox o barrido periódico.",HU-07,Mayor
+DEF-12 No hay validación de contrato contra OpenAPI: el backend no publica Op,Bug,High,defecto abierto,To Do,,"No hay validación de contrato contra OpenAPI: el backend no publica OpenAPI (sin springdoc); solo el WSDL del legado se valida.
+Esperado/obtenido: Esperado (criterios, Eje B): respuestas validadas contra OpenAPI y WSDL. Obtenido: solo WSDL + Newman.
+Workaround/plan: Agregar `springdoc-openapi` y correr Schemathesis o `openapi-diff` en CI. Declarado como brecha.",HU-10,Mayor
+DEF-13 `GET /api/pedidos` no pagina; su costo crece con la cantidad de pedido,Bug,Low,defecto abierto,To Do,,"`GET /api/pedidos` no pagina; su costo crece con la cantidad de pedidos (hallazgo ya anotado en `perf/load.js`).
+Esperado/obtenido: Esperado: paginación. Obtenido: listado completo.
+Workaround/plan: Medido sin umbral en k6; agregar `Pageable`.",HU-11,Menor
+DEF-14 HSTS ausente: la línea está comentada en `nginx.conf.template` y el st,Bug,Low,defecto abierto,To Do,,"HSTS ausente: la línea está comentada en `nginx.conf.template` y el stack sirve HTTP.
+Esperado/obtenido: Esperado: `Strict-Transport-Security` presente con TLS. Obtenido: ausente.
+Workaround/plan: Habilitar al poner TLS (proxy). Ver sección 6.",HU-11,Menor

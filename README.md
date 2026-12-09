@@ -65,7 +65,8 @@ El pipeline (`.github/workflows/ci.yml`) corre en cada push a `main`, tag `v*` y
 | `frontend` | `npm run lint`, `npm test`, `npm run build` |
 | `secrets-scan` | gitleaks sobre todo el historial (G6) |
 | `dependency-scan` | Trivy: 0 CVE críticas/altas sin mitigación (`.trivyignore`) |
-| `docker-smoke` | `docker compose up` desde cero ≤15 min, login, headers de seguridad, caída y recuperación del broker; Newman y k6 si existen `postman/*.json` y `perf/load.js` |
+| `docker-smoke` | `docker compose up` desde cero ≤15 min, login, headers de seguridad, caída y recuperación del broker; Newman, Playwright (E2E + accesibilidad axe) y k6 |
+| `zap-baseline` | OWASP ZAP baseline (DAST pasivo) sobre frontend y API; reportes en el artefacto `zap-reportes` (no bloqueante hasta revisar la primera corrida; ver `zap/README.md`) |
 
 Configurar en GitHub: secret `SONAR_TOKEN`; variables `SONAR_ORGANIZATION` y `SONAR_PROJECT_KEY`.
 
@@ -75,3 +76,7 @@ Local, sin Docker:
 cd DA2Back && ./mvnw verify                   # tests + cobertura + gate
 cd DA2Front && npm ci && npm run lint && npm test && npm run build
 ```
+
+## Entregables de QA (Clase 15)
+
+Documento consolidado: [`docs/qa/Clase15_Grupo_LogiRed_Testing.md`](docs/qa/Clase15_Grupo_LogiRed_Testing.md). Criterios Gherkin: [`docs/qa/criterios-aceptacion.md`](docs/qa/criterios-aceptacion.md). Casos: `docs/qa/casos-de-prueba.csv`. Jira: `docs/qa/jira-import.csv`. Seguridad: [`zap/README.md`](zap/README.md).

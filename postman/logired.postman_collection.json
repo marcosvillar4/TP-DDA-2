@@ -16637,7 +16637,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"rol\": \"COMERCIO\",\n  \"estado\": \"VALIDADO\",\n  \"email\": \"qa.mass.{{runId}}@test.com\",\n  \"password\": \"Password123!\",\n  \"nombre\": \"QA\",\n  \"apellido\": \"Mass\",\n  \"dni\": \"{{dniNuevo}}5\",\n  \"telefono\": \"1\",\n  \"nombreComercial\": \"Mass {{runId}}\",\n  \"razonSocial\": \"Mass SA\",\n  \"cuit\": \"20-11111111-2\",\n  \"direccion\": \"X 1\"\n}",
+              "raw": "{\n  \"rol\": \"COMERCIO\",\n  \"estado\": \"VALIDADO\",\n  \"email\": \"qa.mass.{{runId}}@test.com\",\n  \"password\": \"Password123!\",\n  \"nombre\": \"QA\",\n  \"apellido\": \"Mass\",\n  \"dni\": \"{{dniNuevo}}5\",\n  \"telefono\": \"1\",\n  \"nombreComercial\": \"Mass {{runId}}\",\n  \"razonSocial\": \"Mass SA\",\n  \"cuit\": \"27-{{dniNuevo}}5-1\",\n  \"direccion\": \"X 1\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
