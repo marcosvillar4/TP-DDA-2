@@ -710,7 +710,7 @@ seguridad = F("14 - Seguridad transversal (SEC)", [
     R("SEC-13 Mass assignment en registro (estado/rol de admin ignorados)", "POST", "/auth/register", None, {
         "rol": "COMERCIO", "estado": "VALIDADO", "email": "qa.mass.{{runId}}@test.com", "password": "Password123!",
         "nombre": "QA", "apellido": "Mass", "dni": "{{dniNuevo}}5", "telefono": "1", "nombreComercial": "Mass {{runId}}",
-        "razonSocial": "Mass SA", "cuit": "20-11111111-2", "direccion": "X 1"}, (201, 400),
+        "razonSocial": "Mass SA", "cuit": "27-{{dniNuevo}}5-1", "direccion": "X 1"}, (201, 400),
       checks=[("estado forzado ignorado: EN_EVALUACION", "j.estado === 'EN_EVALUACION'")]),
     R("SEC-14 XSS en campo de texto: no se ejecuta ni rompe", "POST", "/productos", "C", {
         "sku": "XSS-{{runId}}", "nombre": "<script>alert(1)</script>", "descripcion": "<img src=x onerror=alert(1)>",

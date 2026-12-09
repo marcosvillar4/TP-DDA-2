@@ -134,7 +134,9 @@ test.describe('LogiRed - Escenarios críticos E2E (F4)', () => {
     await page.goto('/comercios');
     await expect(page.getByText('Urban Shoes').first()).toBeVisible({ timeout: 15_000 });
 
-    await page.goto('/usuarios');
+    // El listado pagina de a 10 y ordena por prioridad: con la base usada por Newman/k6 el admin
+    // puede quedar fuera de la pagina 1. El filtro ?q= (busqueda por nombre/email) lo hace independiente de los datos.
+    await page.goto('/usuarios?q=admin%40da2back.com');
     await expect(page.getByText('admin@da2back.com').first()).toBeVisible({ timeout: 15_000 });
 
     await page.goto('/repartidores');

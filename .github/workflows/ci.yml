@@ -351,6 +351,31 @@ jobs:
         if: always()
         run: docker compose down -v
 
+  # ------------------------------------------------------------ ZAP baseline (DAST, Eje D)
+  # No esta en "needs" de ci-ok a proposito: se agrega cuando el equipo revise la primera corrida
+  # (ver zap/README.md). Falla solo con reglas FAIL de zap/baseline.conf (codigo 1).
+  zap-baseline:
+    name: Seguridad - OWASP ZAP baseline
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: docker compose up
+        run: docker compose up -d --build --wait --wait-timeout 600
+      - name: ZAP baseline (frontend y API)
+        run: bash ./zap/zap-baseline.sh
+      - name: Publicar reportes ZAP
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: zap-reportes
+          path: zap/reportes
+          if-no-files-found: ignore
+          retention-days: 30
+      - name: Bajar el stack
+        if: always()
+        run: docker compose down -v
+
   # ------------------------------------------------------------ resumen (gate)
   ci-ok:
     name: CI - resultado global
