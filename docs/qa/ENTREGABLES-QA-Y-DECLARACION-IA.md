@@ -1,3 +1,5 @@
+> **⚠ Documento reemplazado (08/12/2026).** La versión entregable vigente es [`Clase15_Grupo_LogiRed_Testing.md`](Clase15_Grupo_LogiRed_Testing.md) (y su PDF). Esta versión queda como historial: sus cifras de k6 y Newman, los IDs `CP-xx` de la matriz y las severidades (Alta/Media) fueron corregidos en la nueva (ver nota de consistencia en 4.2).
+
 # LogiRed — Entregables de Aseguramiento de Calidad (QA) y Declaración de IA
 
 > **Proyecto:** DA2 – LogiRed (Sistema de Gestión Logística)  
