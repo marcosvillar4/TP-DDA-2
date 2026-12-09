@@ -1,0 +1,51 @@
+﻿Id,HU,Criterio,Tipo,Nivel,Precondicion,Datos,Pasos,Resultado esperado,Prioridad,Automatizado,Test automatizado
+CP-01,HU-01,CA-01.1,Positivo,API,Usuario COMERCIO VALIDADO,urbanshoes@da2back.com / admin123,POST /auth/login,200; JWT iss=logired-api; exp-iat<=900 s; refreshToken,Must,Sí,"SecW02TokenAccesoIntegrationTest, JwtServiceTest, E2E-01"
+CP-02,HU-01,CA-01.2,Borde,API,Usuario con 4 fallos,4 claves malas y luego la correcta,5x POST /auth/login,Quinto login correcto: 200; contador en 0,Must,Sí,"SecW01BloqueoPorIntentosFallidosIntegrationTest, LimiteAntesDeBloqueoTest"
+CP-03,HU-01,CA-01.3,Borde,API,Usuario con 0 intentos,5 claves inválidas,5x POST /auth/login,Intentos 1-4: 401; intento 5: 429 + Retry-After 900; BLOQUEADO,Must,Sí,"SecW01BloqueoPorIntentosFallidosIntegrationTest, Newman 01"
+CP-04,HU-01,CA-01.4,Negativo,API,JWT manipulado,vencido / firma alterada / alg=none / otro emisor / sin iss,GET /usuarios/me,401 en todas las variantes,Must,Sí,"SecW02TokenAccesoIntegrationTest, JwtServiceTest"
+CP-05,HU-01,CA-01.5,Negativo,API,Usuario existente e inexistente,email inexistente; clave errónea,POST /auth/login x2,401 con idéntico mensaje (sin enumeración),Must,Sí,SecW01BloqueoPorIntentosFallidosIntegrationTest
+CP-06,HU-02,CA-02.1,Positivo,API,Sesión con refreshToken,refreshToken vigente,POST /auth/refresh,200; nuevo JWT y refreshToken distinto,Must,Sí,"SecW03RefreshTokenLogoutIntegrationTest, RefreshTokenServiceTest"
+CP-07,HU-02,CA-02.2,Positivo,E2E,Sesión activa en navegador,Logout desde Topbar,Click Cerrar sesión,200; sesión local limpia; vuelve al login,Must,Sí,"E2E-05, sessionRegression.test.mjs"
+CP-08,HU-02,CA-02.3,Negativo,API,Sesión cerrada,refreshToken revocado,POST /logout -> POST /refresh,Refresh posterior: 401,Must,Sí,"SecW03RefreshTokenLogoutIntegrationTest, E2E-05"
+CP-09,HU-02,CA-02.4,Negativo,API,Token ya rotado,refreshToken anterior,POST /auth/refresh con token usado,401 y revocación de todas las sesiones del usuario,Must,Sí,RefreshTokenServiceTest
+CP-10,HU-03,CA-03.1,Positivo,API,Sin autenticación,Datos válidos de REPARTIDOR,POST /auth/register,201; estado EN_EVALUACION,Must,Sí,RegistroRepartidorIntegrationTest
+CP-11,HU-03,CA-03.2,Positivo,API,Usuario autenticado,nombre y teléfono válidos,PATCH /usuarios/me,200; persiste; sin contraseña en la respuesta,Should,Sí,"MiPerfilIntegrationTest, perfil.test.mjs"
+CP-12,HU-03,CA-03.3,Negativo,API,Sin autenticación,rol ADMIN,POST /auth/register,400; no se crea usuario,Must,Sí,AuditoriaSeguridadB2B5B6B9IntegrationTest
+CP-13,HU-03,CA-03.4,Negativo,API,Sin autenticación,"estado VALIDADO, id 999999",POST /auth/register,201 pero estado EN_EVALUACION e id del servidor (mass assignment),Must,Sí,"AuditoriaSeguridadB2B5B6B9IntegrationTest, RegistroRepartidorIntegrationTest"
+CP-14,HU-03,CA-03.5,Borde,API,Usuario autenticado,"clave <8, igual a la actual, exceso de cambios",PATCH /usuarios/me/password,400/422/429; sesión abierta,Must,Sí,"CambiarMiPasswordIntegrationTest, LimiteCambioPasswordTest, password.test.mjs"
+CP-15,HU-04,CA-04.1,Positivo,API,COMERCIO dueño de A,comercioId A,GET /productos/comercio/A,200 con productos de A,Must,Sí,ProductoSecurityIntegrationTest
+CP-16,HU-04,CA-04.2,Positivo,API,ADMIN autenticado,recursos de varios comercios,GET recursos,200,Should,Sí,SecW06AutorizacionServidorIntegrationTest
+CP-17,HU-04,CA-04.3,Negativo,API,COMERCIO dueño de A,comercioId B,GET /productos/comercio/B; POST /productos,403 (BOLA/IDOR); sin cambios,Must,Sí,"ProductoSecurityIntegrationTest, PedidoOwnershipIntegrationTest, SecW06"
+CP-18,HU-04,CA-04.4,Negativo,API,REPARTIDOR autenticado,payload válido de depósito,POST /depositos,403 (BFLA); snapshot SHA-256 idéntico,Must,Sí,"DepositoSecurityIntegrationTest, SecurityCriteriaMySqlIT"
+CP-19,HU-04,CA-04.5,Negativo,E2E,COMERCIO/REPARTIDOR en navegador,URL /usuarios o /pedidos/nuevo,page.goto,RoleGuard redirige a /dashboard,Must,Sí,"E2E-02, routePermissions.test.mjs"
+CP-20,HU-05,CA-05.1,Positivo,Integración,COMERCIO con depósito,producto con stock 20,POST /api/pedidos (cant. 2),201; stock 18,Must,Sí,"PedidoStockIntegrationTest, ItemInventarioServiceTest"
+CP-21,HU-05,CA-05.2,Borde,Unitario,Ítem con stock mínimo 5,descuento que deja stock 4,Descontar stock,Aparece en alertas de stock,Should,Sí,"ItemInventarioServiceTest, InventarioServiceTest"
+CP-22,HU-05,CA-05.3,Negativo,Integración,Stock = 1,cantidad 2,POST /api/pedidos,Rechazo; stock sigue en 1,Must,Sí,PedidoStockIntegrationTest
+CP-23,HU-05,CA-05.4,Borde,Integración,Stock = 1,2 pedidos concurrentes,2 hilos crearPedido,1 éxito y 1 rechazo; stock 0,Must,Sí,PedidoStockIntegrationTest
+CP-24,HU-06,CA-06.1,Positivo,E2E,COMERCIO en navegador,producto + destino,/pedidos/nuevo -> crear -> detalle,Pedido creado con cotización y visible en detalle,Must,Sí,"E2E-03, LogiRedIntegrationTest, RepartidorCicloEntregaIntegrationTest"
+CP-25,HU-06,CA-06.2,Positivo,E2E,Pedido CREADO,cancelar,DELETE /api/pedidos/{id}/cancelar,CANCELADO; stock restituido,Must,Sí,"E2E-03, ServicioDePedidosImplFlujoTest"
+CP-26,HU-06,CA-06.3,Negativo,Unitario,Pedido CANCELADO/ENTREGADO,todas las transiciones no permitidas,Matriz estado x acción,TransicionInvalida -> 409,Must,Sí,"EstadoPedidoTransicionesTest (parametrizado), GlobalExceptionHandlerStatusTest"
+CP-27,HU-06,CA-06.3,Negativo,API,Pedido ENTREGADO,cancelar de nuevo,DELETE .../cancelar,409; stock e historial intactos,Must,Sí,ApiResilienciaHttpIntegrationTest
+CP-28,HU-06,CA-06.4,Borde,Unitario,Proveedor de mapas caído,dirección válida,Cotizar,Cálculo local; sin 5xx,Should,Sí,"ServicioMapasTest, GoogleMapsProveedorMapasTest, ServicioDeCotizacionTest"
+CP-29,HU-07,CA-07.1,Positivo,Integración,Pedido LISTO + repartidor DISPONIBLE,evento listo-para-retirar,Publicar tras commit,Pedido ASIGNADO,Must,Sí,"PedidoAsignacionAsincronaIntegrationTest, MensajeriaPedidosUnitTest"
+CP-30,HU-07,CA-07.2,Borde,Integración (contenedores),ActiveMQ real,mensaje duplicado,Publicar 2 veces,Procesado una sola vez,Must,Sí,MensajeriaResilienciaIT
+CP-31,HU-07,CA-07.3,Negativo,Integración (contenedores),ActiveMQ real,mensaje inválido / N fallas,Publicar,Termina en ActiveMQ.DLQ; reproceso posible,Must,Sí,MensajeriaResilienciaIT
+CP-32,HU-07,CA-07.4,Negativo,Sistema,Stack completo,stop/start de activemq,docker compose stop/start activemq,Backend responde 200; sin pérdida de mensajes encolados,Must,Sí,"MensajeriaResilienciaIT, CI docker-smoke"
+CP-33,HU-08,CA-08.1,Positivo,Integración,Legado SOAP arriba,cotización y alta de envío,Llamada SOAP,Código de envío y seguimiento según WSDL,Should,Sí,"TransportistaLegadoContratoTest, TransportistaSoapAdapterTest"
+CP-34,HU-08,CA-08.2,Negativo,Integración,Legado devuelve Fault,Fault de negocio y técnico,Invocar adaptador,Error mapeado; Fault no filtrado,Should,Sí,"TransportistaSoapAdapterTest, GlobalExceptionHandlerTransportistaTest"
+CP-35,HU-08,CA-08.3,Negativo,Unitario,Respuesta con DOCTYPE,entidad SYSTEM file:///etc/passwd,interpretar(),Rechazado; entidad no resuelta,Must,Sí,"SoapEnvioClientTest, TransportistaLegadoContratoTest"
+CP-36,HU-08,CA-08.4,Borde,Unitario,3 timeouts/faults seguidos,fallas simuladas,Invocar 4 veces,Circuito abierto; sin hilos colgados,Should,Sí,"CircuitBreakerTest, SoapEnvioClientTest"
+CP-37,HU-09,CA-09.1,Positivo,Unitario,Pedido pendiente de pago,tarjeta Luhn válida,Pagar,Pago registrado,Should,Sí,"PagoServiceTest, ValidadorMedioPagoTest"
+CP-38,HU-09,CA-09.2,Positivo,Unitario,Pedido pendiente,CBU válido,Pagar,Pago registrado,Should,Sí,"ValidadorMedioPagoTest, pagoValidacion.test.mjs"
+CP-39,HU-09,CA-09.3,Negativo,Unitario,Pedido pendiente,tarjeta inválida / CBU inválido / pasarela rechaza,Pagar,422; sin cobro duplicado,Should,Sí,"PagoServiceTest, PasarelaPagoSimuladaTest, PagoRegistradorTest"
+CP-40,HU-10,CA-10.1,Positivo,API,COMERCIO autenticado,Idempotency-Key nueva,POST /api/pedidos,201 con ETag,Must,Sí,ApiResilienciaHttpIntegrationTest
+CP-41,HU-10,CA-10.2,Borde,Integración (contenedores),MySQL real,6 POST con la misma clave,6 hilos,1 pedido; Idempotent-Replayed: true,Must,Sí,"ApiMySqlResilienciaIT, ServicioIdempotenciaTest"
+CP-42,HU-10,CA-10.3,Negativo,API,Clave ya usada,"mismo key, otro cuerpo",POST /api/pedidos,422,Must,Sí,ApiResilienciaHttpIntegrationTest
+CP-43,HU-10,CA-10.4,Negativo,Integración (contenedores),Pedido con ETag,2 cancelaciones con el mismo If-Match,DELETE .../cancelar,200 y 412; sin doble restitución,Must,Sí,"ApiMySqlResilienciaIT, EtagPedidoTest"
+CP-44,HU-10,CA-10.5,Negativo,Unitario,Cualquier error,excepciones de dominio y de validación,Provocar errores,application/problem+json; sin stack trace,Must,Sí,"GlobalExceptionHandlerProblemDetailsTest, ProblemDetailsTest, ProblemaAccessDeniedHandlerTest"
+CP-45,HU-11,CA-11.1,Positivo,Carga,Stack arriba,"50 VUs, 5 min",k6 run perf/load.js,p95<500 ms por endpoint; error<1%,Must,Sí,perf/load.js (CI docker-smoke)
+CP-46,HU-11,CA-11.2,Borde,E2E,Navegador,360/768/1280 px,Abrir login y dashboard,Sin desborde ni errores JS,Must,Sí,E2E-06
+CP-47,HU-11,CA-11.3,Negativo,API,Endpoint público,Origin https://atacante.example,OPTIONS preflight,403 sin Access-Control-Allow-Origin,Must,Sí,AuditoriaSeguridadB2B5B6B9IntegrationTest
+CP-48,HU-11,CA-11.4,Negativo,API,Endpoints con texto,"' OR 1=1 --, <script>",POST login / productos,Sin alteración de datos; JSON sin ejecución,Must,Sí,AuditoriaSeguridadB2B5B6B9IntegrationTest
+CP-49,HU-11,CA-11.5,Negativo,Integración,Login con logs capturados,emails y claves,Login y captura de logs,Emails enmascarados; sin claves ni tokens,Must,Sí,"SecurityCriteriaMySqlIT, AuditoriaSeguridadB2B5B6B9IntegrationTest"
+CP-50,HU-11,CA-11.6,Negativo,E2E,Navegador,login y dashboard,axe-core WCAG 2.2 AA,0 violaciones critical,Must,Sí,"e2e/tests/accesibilidad.spec.mjs (NUEVO, aún no ejecutado)"

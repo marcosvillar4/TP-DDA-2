@@ -29,3 +29,6 @@ e2e/e2e-results.xml
 .DS_Store
 DA2Back/src/main/resources/application.properties
 /DA2Back/.settings
+
+# Reportes de ZAP
+zap/reportes/
