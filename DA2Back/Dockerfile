@@ -9,7 +9,7 @@ WORKDIR /build
 COPY pom.xml ./
 COPY src ./src
 # Cache de ~/.m2 entre builds (BuildKit). -Djacoco.skip: no hace falta cobertura en la imagen.
-RUN --mount=type=cache,target=/root/.m2 \
+RUN --mount=type=cache,id=logired-maven,target=/root/.m2,sharing=locked \
     mvn -B -ntp -DskipTests -Djacoco.skip=true clean package \
     && cp target/*.jar /build/app.jar
 
