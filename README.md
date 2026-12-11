@@ -79,4 +79,9 @@ cd DA2Front && npm ci && npm run lint && npm test && npm run build
 
 ## Entregables de QA (Clase 15)
 
-Documento consolidado: [`docs/qa/Clase15_Grupo_LogiRed_Testing.md`](docs/qa/Clase15_Grupo_LogiRed_Testing.md). Criterios Gherkin: [`docs/qa/criterios-aceptacion.md`](docs/qa/criterios-aceptacion.md). Casos: `docs/qa/casos-de-prueba.csv`. Jira: `docs/qa/jira-import.csv`. Seguridad: [`zap/README.md`](zap/README.md).
+Documento consolidado: [`docs/qa/Clase15_Grupo_LogiRed_Testing.md`](docs/qa/Clase15_Grupo_LogiRed_Testing.md) y [`docs/qa/ENTREGABLES-QA-Y-DECLARACION-IA.md`](docs/qa/ENTREGABLES-QA-Y-DECLARACION-IA.md). Criterios Gherkin: [`docs/qa/criterios-aceptacion.md`](docs/qa/criterios-aceptacion.md). Casos: `docs/qa/casos-de-prueba.csv`. Jira: `docs/qa/jira-import.csv`. Seguridad: [`zap/README.md`](zap/README.md).
+
+## Decisiones de Arquitectura (ADRs) y Feedback de la Cátedra
+
+- **ADRs de patrones de diseño (`State`, `Strategy`, `Factory`, `Facade`, `Observer`, `DAO`, `DTO`):** [`docs/adr/README.md`](docs/adr/README.md).
+- **Trazabilidad de observaciones de la cátedra y auditorías:** [`docs/feedback-catedra.md`](docs/feedback-catedra.md).
