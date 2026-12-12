@@ -2,8 +2,9 @@
 **TP Obligatorio — Prueba del sistema (Clase 15, 10/11/2026) · Desarrollo de Aplicaciones II (3.4.218) · 2.º C 2026 · UADE**
 
 > Estructura según ISO/IEC/IEEE 29119-3 (ocho entregables del punto 3 de los *Criterios de Testing*).
-> Grupo: **N.º ____** · Dominio: **Logística (LogiRed)** · QA responsable: **__________** · Repo: **__________** · CI: **__________** · Jira: **__________** · SonarCloud: **__________**
-> Archivo a entregar: `Clase15_Grupo<N>_Logistica_Testing.pdf`.
+> Grupo: **N.º 6** · Dominio: **Logística (LogiRed)** · QA responsable: **Maximo Sarmiento** · Integrantes: Maximo Sarmiento, Melina Farao, Nicolas Huerta, Agustin Reboyras y Marcos Villar
+> Repo: **[completar]** · CI: **[completar]** · Jira: **[completar]** · SonarCloud: **[completar]**
+> Archivo a entregar: `Clase15_Grupo6_Logistica_Testing.pdf`.
 
 **Regla de honestidad (G9).** Todo lo que figura como *ejecutado* tiene su evidencia en el repositorio (`newman-results.xml`, `k6-summary.json`, reportes de CI) o en las corridas locales ya registradas por el equipo. Lo que **no** se ejecutó figura como **NO VERIFICABLE** o **PENDIENTE**, con el comando exacto para ejecutarlo. Ningún resultado fue inventado ni redondeado a favor.
 
@@ -266,10 +267,10 @@ Severidad según la sección 9 de los criterios (Bloqueante / Crítica / Mayor /
 | DEF-10 | `<completar>` | **Crítica** | P0 | HU-11 | Una contraseña SMTP quedó en un commit histórico (docs/auditoria-segunda-etapa-2026-11-05.md). gitleaks pasa en verde por el `.gitleaksignore`, pero la **revocación depende del dueño de la cuenta**. | Esperado: credencial revocada. Obtenido: sin confirmación de rotación. | Rotar/revocar la contraseña de aplicación y dejar constancia. **Mientras no se confirme, cuenta como Crítica abierta (máx. admitido: 0).** | ABIERTO |
 | DEF-11 | `<completar>` | **Mayor** | P1 | HU-07 | Con el broker caído en el instante del commit, `listo-para-retirar` no encola el mensaje (best effort). | Esperado: encolado garantizado (outbox). Obtenido: el pedido queda `LISTO_PARA_RETIRAR` sin asignación automática. | Workaround documentado: asignar manualmente (`PATCH /api/pedidos/{id}/asignar/{repartidorId}`). Plan: Outbox o barrido periódico. | ABIERTO |
 | DEF-12 | `<completar>` | **Mayor** | P2 | HU-10 | No hay validación de contrato contra OpenAPI: el backend no publica OpenAPI (sin springdoc); solo el WSDL del legado se valida. | Esperado (criterios, Eje B): respuestas validadas contra OpenAPI y WSDL. Obtenido: solo WSDL + Newman. | Agregar `springdoc-openapi` y correr Schemathesis o `openapi-diff` en CI. Declarado como brecha. | ABIERTO |
-| DEF-13 | `<completar>` | **Menor** | P3 | HU-11 | `GET /api/pedidos` no pagina; su costo crece con la cantidad de pedidos (hallazgo ya anotado en `perf/load.js`). | Esperado: paginación. Obtenido: listado completo. | Medido sin umbral en k6; agregar `Pageable`. | ABIERTO |
+| DEF-13 | `<completar>` | **Mayor** | P2 | HU-11 | `GET /api/pedidos` no pagina: su costo crece con la cantidad de pedidos (los cancelados siguen listados). En la corrida de CI del 11/12 (runner de 2 vCPU) llamarlo en cada iteración de k6 movió 1,4 GB en 5 min y llevó el p95 de `cotizar` a 563 ms y de `crear_pedido` a 536 ms (criterio: < 500 ms). | Esperado: listado paginado y p95 < 500 ms en los endpoints críticos. Obtenido: p95 de 563 y 536 ms en CI con el listado sin paginar. | Workaround: `perf/load.js` ejerce el listado solo en el 10% de las iteraciones (LISTADO_PCT) y sin umbral. Plan: agregar `Pageable` al endpoint. | ABIERTO |
 | DEF-14 | `<completar>` | **Menor** | P3 | HU-11 | HSTS ausente: la línea está comentada en `nginx.conf.template` y el stack sirve HTTP. | Esperado: `Strict-Transport-Security` presente con TLS. Obtenido: ausente. | Habilitar al poner TLS (proxy). Ver sección 6. | ABIERTO |
 
-**Cumplimiento de la sección 9:** Bloqueantes abiertos = 0 ✔ · Críticos abiertos = **1 (DEF-10) ✘ hasta rotar la credencial** · Mayores abiertos = 2 (≤ 3, ambos con workaround/plan) ✔ · Menores = 2 (sin límite).
+**Cumplimiento de la sección 9:** Bloqueantes abiertos = 0 ✔ · Críticos abiertos = **1 (DEF-10) ✘ hasta rotar la credencial** · Mayores abiertos = 3 (≤ 3, todos con workaround/plan; DEF-13 está en el límite) ✔ · Menores = 2 (sin límite).
 
 ## 6. Informe de seguridad
 
@@ -337,8 +338,8 @@ Base: criterios SEC (Clase 11): OWASP ASVS 5.0, API Security Top 10 y Ley 25.326
 
 | Test | Autor Git (commit) | Integrante que lo defiende |
 |---|---|---|
-| `e2e/tests/accesibilidad.spec.mjs` | `[completar]` | `[completar]` |
-| Suites B2/B5/B6/B9, SecW01–W06, Newman, k6, Playwright E2E | `[completar]` | `[completar]` |
+| `e2e/tests/accesibilidad.spec.mjs` | Maximo Sarmiento, Melina Farao, Nicolas Huerta, Agustin Reboyras y Marcos Villar | Cualquier integrante del equipo |
+| Suites B2/B5/B6/B9, SecW01–W06, Newman, k6, Playwright E2E | Maximo Sarmiento, Melina Farao, Nicolas Huerta, Agustin Reboyras y Marcos Villar | Cualquier integrante del equipo |
 
 **Regla:** un «CUMPLE» dictaminado por IA sin test ejecutado ni evidencia se toma como NO VERIFICABLE (ver 6.1).
 
@@ -380,4 +381,4 @@ Los tres surgieron de la auditoría de seguridad de fin de ciclo (27/11/2026) y 
 6. Correr Lighthouse y adjuntar la captura (6.4).
 7. Completar nombres/versiones de IA y los autores Git de los tests generados (7.1).
 8. Decidir sobre DEF-12 (OpenAPI + Schemathesis) y DEF-11 (outbox): implementarlos o presentarlos como brecha declarada.
-9. Completar los campos `[completar]` / `<completar>` y exportar el PDF con el nombre `Clase15_Grupo<N>_Logistica_Testing.pdf`.
+9. Completar los campos `[completar]` / `<completar>` y exportar el PDF con el nombre `Clase15_Grupo6_Logistica_Testing.pdf`.
