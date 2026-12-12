@@ -363,7 +363,7 @@ jobs:
       - name: docker compose up
         run: docker compose up -d --build --wait --wait-timeout 600
       - name: ZAP baseline (frontend y API)
-        run: bash ./zap/zap-baseline.sh
+        run: ./zap/zap-baseline.sh
       - name: Publicar reportes ZAP
         if: always()
         uses: actions/upload-artifact@v4

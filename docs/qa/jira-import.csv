@@ -294,9 +294,9 @@ Workaround/plan: Workaround documentado: asignar manualmente (`PATCH /api/pedido
 DEF-12 No hay validación de contrato contra OpenAPI: el backend no publica Op,Bug,High,defecto abierto,To Do,,"No hay validación de contrato contra OpenAPI: el backend no publica OpenAPI (sin springdoc); solo el WSDL del legado se valida.
 Esperado/obtenido: Esperado (criterios, Eje B): respuestas validadas contra OpenAPI y WSDL. Obtenido: solo WSDL + Newman.
 Workaround/plan: Agregar `springdoc-openapi` y correr Schemathesis o `openapi-diff` en CI. Declarado como brecha.",HU-10,Mayor
-DEF-13 `GET /api/pedidos` no pagina; su costo crece con la cantidad de pedido,Bug,Low,defecto abierto,To Do,,"`GET /api/pedidos` no pagina; su costo crece con la cantidad de pedidos (hallazgo ya anotado en `perf/load.js`).
-Esperado/obtenido: Esperado: paginación. Obtenido: listado completo.
-Workaround/plan: Medido sin umbral en k6; agregar `Pageable`.",HU-11,Menor
+DEF-13 `GET /api/pedidos` no pagina: su costo crece con la cantidad de pedido,Bug,High,defecto abierto,To Do,,"`GET /api/pedidos` no pagina: su costo crece con la cantidad de pedidos (los cancelados siguen listados). En la corrida de CI del 11/12 (runner de 2 vCPU) llamarlo en cada iteración de k6 movió 1,4 GB en 5 min y llevó el p95 de `cotizar` a 563 ms y de `crear_pedido` a 536 ms (criterio: < 500 ms).
+Esperado/obtenido: Esperado: listado paginado y p95 < 500 ms en los endpoints críticos. Obtenido: p95 de 563 y 536 ms en CI con el listado sin paginar.
+Workaround/plan: Workaround: `perf/load.js` ejerce el listado solo en el 10% de las iteraciones (LISTADO_PCT) y sin umbral. Plan: agregar `Pageable` al endpoint.",HU-11,Mayor
 DEF-14 HSTS ausente: la línea está comentada en `nginx.conf.template` y el st,Bug,Low,defecto abierto,To Do,,"HSTS ausente: la línea está comentada en `nginx.conf.template` y el stack sirve HTTP.
 Esperado/obtenido: Esperado: `Strict-Transport-Security` presente con TLS. Obtenido: ausente.
 Workaround/plan: Habilitar al poner TLS (proxy). Ver sección 6.",HU-11,Menor
