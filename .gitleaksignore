@@ -6,3 +6,13 @@
 # siendo el valor por defecto de application-dev.properties). No protege ningun entorno real:
 # docker-compose y produccion exigen JWT_SECRET propio. Revisado el 2026-12-03.
 8d75e29a1069ef95850748b8410960060852af99:DA2Back/src/main/resources/application-dev.properties:generic-api-key:12
+
+# Falso positivo: UUID de ejemplo para la cabecera HTTP Idempotency-Key en un comando curl de
+# documentacion (no es una API key ni credencial). Revisado el 2026-12-14.
+8f5f9c0abc1250e1731d80dc94a2f4949d27f30f:DA2Back/RESILIENCIA.md:generic-api-key:7
+
+# JWTs efimeros (vigencia 15 min, expirados el 2026-12-05) firmados con la clave publica de demo
+# de docker-compose durante la corrida k6 y redactados del arbol actual en k6-summary.json.
+# No corresponden a ningun entorno real ni credencial activa. Revisado el 2026-12-14.
+a4f4ae80fa6360feeda2380fec640c68443b8b9f:k6-summary.json:jwt:422
+a4f4ae80fa6360feeda2380fec640c68443b8b9f:k6-summary.json:jwt:423
