@@ -16,7 +16,7 @@ services:
     environment:
       MYSQL_DATABASE: ${DB_NAME:-logired}
       MYSQL_USER: ${DB_USERNAME:-logired}
-      MYSQL_PASSWORD: ${DB_PASSWORD:}
+      MYSQL_PASSWORD: ${DB_PASSWORD:-logired-demo-pass}
       MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:-root-demo-pass}
     volumes:
       - mysql-data:/var/lib/mysql
@@ -61,7 +61,7 @@ services:
       SPRING_DATASOURCE_URL: jdbc:mysql://mysql:3306/${DB_NAME:-logired}?allowPublicKeyRetrieval=true&useSSL=false&serverTimezone=UTC
       SPRING_DATASOURCE_DRIVERCLASSNAME: com.mysql.cj.jdbc.Driver
       SPRING_DATASOURCE_USERNAME: ${DB_USERNAME:-logired}
-      SPRING_DATASOURCE_PASSWORD: ${DB_PASSWORD:}
+      SPRING_DATASOURCE_PASSWORD: ${DB_PASSWORD:-logired-demo-pass}
       SPRING_JPA_DATABASE_PLATFORM: org.hibernate.dialect.MySQLDialect
       SPRING_JPA_HIBERNATE_DDL_AUTO: update
       APP_MENSAJERIA_BROKER_EMBEBIDO: "false"
