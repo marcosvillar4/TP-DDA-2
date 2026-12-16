@@ -38,7 +38,7 @@ const P95_LECTURA_MS = parseInt(__ENV.P95_LECTURA_MS || '1000', 10);
 const P95_LOGIN_MS = parseInt(__ENV.P95_LOGIN_MS || '1500', 10);
 const ESCRITURA_PCT = parseFloat(__ENV.ESCRITURA_PCT || '10');
 const LISTADO_PCT = parseFloat(__ENV.LISTADO_PCT || '10');
-const PASSWORD = __ENV.SEED_PASSWORD || 'admin123';
+const PASSWORD = __ENV.SEED_PASSWORD;
 
 const pedidosCreados = new Counter('pedidos_creados');
 const pedidosCancelados = new Counter('pedidos_cancelados');

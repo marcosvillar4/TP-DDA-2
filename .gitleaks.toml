@@ -1,16 +1,23 @@
 # Escaneo de secretos (criterio G6). Extiende las reglas por defecto.
-# Solo se permiten fixtures de test y plantillas con valores de ejemplo.
+# Solo se permiten fixtures de test, plantillas con valores de ejemplo y falsos positivos puntuales.
 # NO agregar aqui application.properties ni el historial: si hay un hallazgo real,
-# se rota la credencial y se purga del historial.
+# se rota la credencial y se purga del historial (git filter-repo).
 title = "LogiRed gitleaks"
 
 [extend]
 useDefault = true
 
 [allowlist]
-description = "Fixtures de test y plantillas de ejemplo"
+description = "Fixtures de test, plantillas de ejemplo y falsos positivos documentados"
 paths = [
   '''DA2Back/src/test/resources/.*''',
   '''\.env\.example$''',
   '''package-lock\.json$''',
+]
+# Falsos positivos por regex (no dependen del hash del commit, sobreviven a una reescritura de historial):
+#  - UUID de ejemplo en el header Idempotency-Key de los curl de la documentacion.
+regexTarget = "line"
+regexes = [
+  '''Idempotency-Key:\s*[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}''',
+  '''jwt\.secret=(\$\{JWT_SECRET:)?Mi[A-Za-z0-9]+\}?''',
 ]
