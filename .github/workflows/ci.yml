@@ -324,6 +324,12 @@ jobs:
             e2e/playwright-report
           if-no-files-found: ignore
           retention-days: 30
+      - name: Diagnostico login admin (temporal)
+        run: |
+          curl -s -w "\nHTTP %{http_code}\n" -X POST http://localhost:8081/auth/login \
+            -H 'Content-Type: application/json' \
+            -d '{"email":"admin@da2back.com","password":"admin123"}'
+          docker compose logs --tail=500 | grep -i -E "admin|seed" | tail -20
       - name: Carga - k6 (50 VUs, 5 min, p95 < 500 ms) segun perf/load.js
         if: hashFiles('perf/load.js') != ''
         uses: grafana/setup-k6-action@v1
