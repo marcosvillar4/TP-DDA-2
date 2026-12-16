@@ -28,8 +28,8 @@ permissions:
 env:
   JAVA_VERSION: "17"
   NODE_VERSION: "22"
-  # Maven Central puede responder 429 (demasiadas peticiones): reintentar mas veces.
-  MAVEN_ARGS: "-Daether.connector.http.retryHandler.count=6"
+  # Usar mirror de Google de Maven Central (evita HTTP 429 en runners de GitHub Actions) y reintentos.
+  MAVEN_ARGS: "-s ../.github/maven-settings.xml -Daether.connector.http.retryHandler.count=6 -Daether.connector.http.retryHandler.serviceUnavailable=429,503"
 
 jobs:
   # ------------------------------------------------------------------ backend
