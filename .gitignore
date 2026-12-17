@@ -31,7 +31,8 @@ DA2Back/src/main/resources/application.properties
 /DA2Back/.settings
 
 # Reportes de ZAP
-zap/reportes/
+zap/zap.yaml
+zap/reportes
 
 k6-summary.json
 newman-results.xml
