@@ -3,6 +3,7 @@ package com.example.DA2Back.notificacion.negocio;
 import com.example.DA2Back.notificacion.dato.CanalNotificacion;
 import com.example.DA2Back.notificacion.dato.Notificacion;
 import com.example.DA2Back.notificacion.dato.NotificacionRepository;
+import com.example.DA2Back.notificacion.dato.TipoNotificacion;
 import lombok.RequiredArgsConstructor;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -54,6 +55,10 @@ public class EmailNotificationSender {
             mailSender.send(mimeMessage);
 
             notificacion.setEnviada(true);
+            if (notificacion.getTipo() == TipoNotificacion.RECUPERACION_PASSWORD) {
+                // El mensaje es el enlace con un token vigente: no se conserva en la base una vez enviado.
+                notificacion.setMensaje("Enlace de recuperación enviado (omitido por seguridad).");
+            }
             notificacionRepository.save(notificacion);
             log.info("Correo enviado para la notificación {}", notificacion.getId());
         } catch (MessagingException | RuntimeException exception) {
@@ -77,6 +82,7 @@ public class EmailNotificationSender {
             case ACTUALIZACION_PEDIDO -> "actualizacion-pedido.html";
             case PEDIDO_ASIGNADO -> "pedido-asignado.html";
             case STOCK_BAJO -> "stock-bajo.html";
+            case RECUPERACION_PASSWORD -> "recuperar-password.html";
         };
 
         try {

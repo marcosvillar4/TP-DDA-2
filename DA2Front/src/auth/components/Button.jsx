@@ -1,9 +1,9 @@
 import "../styles/Button.css";
 
-export function Button({ children, loading, ...props }) {
+export function Button({ children, loading, loadingText = "Ingresando...", ...props }) {
   return (
     <button className="button" disabled={loading} {...props}>
-      {loading ? "Ingresando..." : children}
+      {loading ? loadingText : children}
     </button>
   );
 }

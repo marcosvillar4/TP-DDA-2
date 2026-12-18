@@ -79,7 +79,7 @@
 .u-btn-danger-ghost {
   background: var(--color-surface);
   border-color: var(--color-red-light);
-  color: var(--color-red);
+  color: var(--color-red-text);
 }
 
 .u-btn-danger-ghost:hover:not(:disabled) {
@@ -164,7 +164,7 @@
 
 .stat-card.activo {
   border-color: var(--color-navy);
-  box-shadow: 0 0 0 3px rgba(22, 34, 63, 0.1);
+  box-shadow: 0 0 0 3px var(--color-focus-ring);
 }
 
 .stat-icono {
@@ -175,10 +175,10 @@
   border-radius: 10px;
 }
 
-.stat-tono-navy .stat-icono { background: #e8ebf3; color: var(--color-navy); }
+.stat-tono-navy .stat-icono { background: var(--color-navy-tint); color: var(--color-navy); }
 .stat-tono-amber .stat-icono { background: var(--color-amber-light); color: var(--color-amber-dark); }
 .stat-tono-green .stat-icono { background: var(--color-green-light); color: var(--color-green); }
-.stat-tono-red .stat-icono { background: var(--color-red-light); color: var(--color-red); }
+.stat-tono-red .stat-icono { background: var(--color-red-light); color: var(--color-red-text); }
 .stat-tono-slate .stat-icono { background: var(--color-slate-100); color: var(--color-slate-600); }
 
 .stat-numero {
@@ -196,8 +196,8 @@
 
 /* Tarjeta "En evaluación" con pendientes: pide atención */
 .stat-card.alerta {
-  border-color: color-mix(in srgb, var(--color-amber-dark) 35%, white);
-  background: linear-gradient(180deg, var(--color-amber-light), white 75%);
+  border-color: color-mix(in srgb, var(--color-amber-dark) 35%, var(--color-surface));
+  background: linear-gradient(180deg, var(--color-amber-light), var(--color-surface) 75%);
 }
 
 .stat-card.alerta .stat-numero {
@@ -280,7 +280,7 @@
 .usuarios-filtros select:focus {
   outline: none;
   border-color: var(--color-navy);
-  box-shadow: 0 0 0 3px rgba(22, 34, 63, 0.1);
+  box-shadow: 0 0 0 3px var(--color-focus-ring);
 }
 
 /* ============================
@@ -545,7 +545,7 @@
   height: 48px;
   border-radius: 50%;
   background: var(--color-red-light);
-  color: var(--color-red);
+  color: var(--color-red-text);
 }
 
 .usuarios-error h4 {
@@ -582,10 +582,10 @@
   background: currentColor;
 }
 
-.badge-navy { background: #e8ebf3; color: var(--color-navy); }
+.badge-navy { background: var(--color-navy-tint); color: var(--color-navy); }
 .badge-green { background: var(--color-green-light); color: var(--color-green); }
 .badge-amber { background: var(--color-amber-light); color: var(--color-amber-dark); }
-.badge-red { background: var(--color-red-light); color: var(--color-red); }
+.badge-red { background: var(--color-red-light); color: var(--color-red-text); }
 .badge-slate { background: var(--color-slate-100); color: var(--color-slate-600); }
 
 /* ============================
@@ -682,7 +682,7 @@
   gap: 16px;
   margin-bottom: 16px;
   padding: 16px 20px;
-  border: 1px solid color-mix(in srgb, var(--color-amber-dark) 30%, white);
+  border: 1px solid color-mix(in srgb, var(--color-amber-dark) 30%, var(--color-surface));
   border-radius: var(--u-radius);
   background: var(--color-amber-light);
 }
@@ -837,7 +837,7 @@
 }
 
 .info-enlace:hover {
-  color: var(--color-red);
+  color: var(--color-red-text);
   text-decoration: underline;
 }
 
@@ -895,7 +895,7 @@
   outline: none;
   border-color: var(--color-navy);
   background: var(--color-surface);
-  box-shadow: 0 0 0 3px rgba(22, 34, 63, 0.1);
+  box-shadow: 0 0 0 3px var(--color-focus-ring);
 }
 
 .detalle-form .campo-ancho {
@@ -957,7 +957,7 @@
   cursor: not-allowed;
 }
 
-.btn-bloquear { background: var(--color-red-light); color: var(--color-red); }
+.btn-bloquear { background: var(--color-red-light); color: var(--color-red-text); }
 .btn-desbloquear { background: var(--color-green-light); color: var(--color-green); }
 .btn-reset { background: var(--color-amber-light); color: var(--color-amber-dark); }
 
@@ -1087,4 +1087,14 @@
 a.btn-ver,
 a.btn-revisar {
   text-decoration: none;
+}
+
+:root[data-tema="oscuro"] .badge-slate,
+:root[data-tema="oscuro"] .stat-tono-slate .stat-icono {
+  background: var(--color-slate-200);
+  color: var(--color-slate-700);
+}
+
+:root[data-tema="oscuro"] .patente {
+  border-color: var(--color-slate-500);
 }
