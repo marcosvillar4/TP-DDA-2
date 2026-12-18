@@ -19,7 +19,7 @@ import java.util.List;
 public class CorsConfig {
 
     public static final String DEFAULT_ALLOWED_ORIGINS =
-            "http://localhost:5173,http://localhost:3000,http://127.0.0.1:5173,http://127.0.0.1:3000";
+            "http://localhost:5173,http://localhost:5174,http://localhost:3000,http://127.0.0.1:5173,http://127.0.0.1:3000";
 
     @Value("${cors.allowed-origins:" + DEFAULT_ALLOWED_ORIGINS + "}")
     private String allowedOrigins = DEFAULT_ALLOWED_ORIGINS;
