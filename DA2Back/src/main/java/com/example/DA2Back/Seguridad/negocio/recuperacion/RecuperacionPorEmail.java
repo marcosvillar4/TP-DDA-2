@@ -23,7 +23,7 @@ import lombok.RequiredArgsConstructor;
 @RequiredArgsConstructor
 public class RecuperacionPorEmail implements MetodoRecuperacion {
 
-    public static final String ID = "EMAIL";
+    public static final String METODO_ID = "EMAIL";
 
     private final PasswordResetTokenRepository tokens;
     private final NotificacionService notificaciones;
@@ -41,7 +41,7 @@ public class RecuperacionPorEmail implements MetodoRecuperacion {
 
     @Override
     public String id() {
-        return ID;
+        return METODO_ID;
     }
 
     @Override

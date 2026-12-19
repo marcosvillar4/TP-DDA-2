@@ -59,7 +59,7 @@ class RecuperacionPorEmailTest {
     @DisplayName("El id del método es EMAIL")
     void idEsEmail() {
         assertEquals("EMAIL", metodo.id());
-        assertEquals(RecuperacionPorEmail.ID, metodo.id());
+        assertEquals(RecuperacionPorEmail.METODO_ID, metodo.id());
     }
 
     @Test

@@ -29,7 +29,7 @@ import com.example.DA2Back.Seguridad.negocio.IUsuarioService;
 @Service
 public class RecuperacionPasswordService {
 
-    public static final String METODO_POR_DEFECTO = RecuperacionPorEmail.ID;
+    public static final String METODO_POR_DEFECTO = RecuperacionPorEmail.METODO_ID;
 
     private static final Logger log = LoggerFactory.getLogger(RecuperacionPasswordService.class);
 
