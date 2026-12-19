@@ -111,6 +111,17 @@ public class NotificacionService {
                 mensaje, usuario.getId(), false, usuario.getEmail());
     }
 
+    /**
+     * Correo de recuperación de contraseña. El enlace (que contiene el token) viaja en
+     * "mensaje" y EmailNotificationSender lo borra apenas se envía el correo.
+     */
+    @Transactional
+    public void notificarRecuperacionPassword(Usuario usuario, String enlace) {
+        guardar(usuario, TipoNotificacion.RECUPERACION_PASSWORD, CanalNotificacion.EMAIL,
+                "Restablecé tu contraseña", enlace, usuario.getId(),
+                false, usuario.getEmail());
+    }
+
     @Transactional
     public void notificarStockBajo(ItemInventario item) {
         if (item.getInventario() == null || item.getInventario().getComercio() == null) {

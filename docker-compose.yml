@@ -71,6 +71,7 @@ services:
       MAPAS_PROVEEDOR: ${MAPAS_PROVEEDOR:-local}
       MAIL_USERNAME: ${MAIL_USERNAME:-}
       MAIL_PASSWORD: ${MAIL_PASSWORD:-}
+      APP_FRONTEND_URL: ${PUBLIC_FRONTEND_URL:-http://localhost:${FRONTEND_PORT:-3000}}
       # SOAP real contra el sistema legado
       APP_TRANSPORTISTA_SOAP_HABILITADO: "true"
       APP_TRANSPORTISTA_SOAP_URL: http://transportista-legado:8090/transportista/envios

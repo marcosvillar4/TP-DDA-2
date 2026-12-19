@@ -12,6 +12,8 @@ import SeguimientoPage from "./seguimiento/SeguimientoPage";
 import RepartidorDetail from "./repartidores/RepartidorDetail";
 import UsuarioDetailPage from "./usuarios/UsuarioDetailPage";
 import DepositoDetail from "./depositos/DepositoDetail";
+import ForgotPasswordPage from "./auth/ForgotPasswordPage";
+import ResetPasswordPage from "./auth/ResetPasswordPage";
 import RoleGuard from "./layout/RoleGuard";
 import { PERMISOS_RUTA } from "./layout/routePermissions";
 
@@ -38,6 +40,8 @@ function App() {
       {/* Rutas públicas */}
       <Route path="/" element={<LoginPage />} />
       <Route path="/register" element={<RegisterForm />} />
+      <Route path="/forgot-password" element={<ForgotPasswordPage />} />
+      <Route path="/reset-password" element={<ResetPasswordPage />} />
 
       <Route element={<DashboardLayout />}>
         {NAV_ITEMS.map((item) => (

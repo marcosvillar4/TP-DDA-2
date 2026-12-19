@@ -109,3 +109,46 @@ export async function registerRequest(payload) {
 
   return response.json();
 }
+
+/**
+ * Métodos de recuperación. El backend acepta cualquier método que tenga registrado
+ * (GET /auth/recovery-methods los lista); para sumar uno, pasar su id en el parámetro `metodo`.
+ */
+export const METODO_RECUPERACION_EMAIL = "EMAIL";
+
+async function postRecuperacion(path, body, mensajePorDefecto) {
+  let response;
+  try {
+    response = await fetch(`${AUTH_API_BASE_URL}/${path}`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    });
+  } catch {
+    throw new Error("No se pudo conectar con el servidor. Intentá nuevamente en unos minutos.");
+  }
+  if (!response.ok) {
+    const errorBody = await response.json().catch(() => null);
+    throw new Error(errorBody?.message || mensajePorDefecto);
+  }
+  return response;
+}
+
+/**
+ * "Olvidaste tu contraseña": el backend siempre responde 202 con el mismo mensaje,
+ * exista o no la cuenta (no revela qué correos están registrados).
+ */
+export async function olvidePasswordRequest(email, metodo = METODO_RECUPERACION_EMAIL) {
+  await postRecuperacion("forgot-password", { email, metodo }, "No se pudo procesar la solicitud. Intentá nuevamente.");
+}
+
+/** Cambia la contraseña con el token que llegó por correo. 204 si salió bien. */
+export async function restablecerPasswordRequest({
+  token, passwordNuevo, confirmacionPassword, metodo = METODO_RECUPERACION_EMAIL, email,
+}) {
+  await postRecuperacion(
+    "reset-password",
+    { token, passwordNuevo, confirmacionPassword, metodo, email },
+    "No se pudo restablecer la contraseña. Intentá nuevamente."
+  );
+}

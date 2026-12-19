@@ -198,6 +198,18 @@ public class UsuarioServiceImpl implements IUsuarioService {
         guardarPasswordYRevocar(usuario, dto.getPasswordNuevo());
     }
 
+    @Override
+    @Transactional
+    public void restablecerPassword(Long usuarioId, String passwordNueva) {
+        PoliticaPasswordNueva.validar(passwordNueva);
+        Usuario usuario = bloqueoCredenciales.porId(usuarioId);
+        // La cuenta pudo bloquearse o desactivarse después de pedir el enlace.
+        if (!usuario.isEnabled() || !usuario.isAccountNonLocked()) {
+            throw CambioPasswordInvalidoException.enlaceInvalido();
+        }
+        guardarPasswordYRevocar(usuario, passwordNueva);
+    }
+
     private void guardarPasswordYRevocar(Usuario usuario, String nueva) {
         usuario.setPassword(passwordEncoder.encode(nueva));
         // Flush dentro de la misma transaccion: revocarTodos refresca la entidad bajo lock.

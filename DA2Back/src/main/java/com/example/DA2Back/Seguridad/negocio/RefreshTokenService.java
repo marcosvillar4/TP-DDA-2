@@ -161,13 +161,13 @@ public class RefreshTokenService {
         return hash(tokenPlano.trim());
     }
 
-    private static String generarTokenAleatorio() {
+    public static String generarTokenAleatorio() {
         byte[] bytes = new byte[32];
         RANDOM.nextBytes(bytes);
         return Base64.getUrlEncoder().withoutPadding().encodeToString(bytes);
     }
 
-    static String hash(String tokenPlano) {
+    public static String hash(String tokenPlano) {
         try {
             MessageDigest digest = MessageDigest.getInstance("SHA-256");
             return HexFormat.of().formatHex(digest.digest(tokenPlano.getBytes(StandardCharsets.UTF_8)));

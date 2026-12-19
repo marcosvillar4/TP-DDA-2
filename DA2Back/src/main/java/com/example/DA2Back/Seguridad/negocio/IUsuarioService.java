@@ -29,6 +29,8 @@ public interface IUsuarioService {
     UsuarioResponseDTO actualizarUsuarioAdmin(Long id, ActualizarUsuarioAdminDTO dto);
     void resetearPasswordAdmin(Long id, CambiarPasswordAdminDTO dto);
     void cambiarMiPassword(String email, CambiarMiPasswordDTO dto);
+    /** Fija una contraseña nueva sin pedir la actual (flujo "olvidé mi contraseña") y revoca las sesiones. */
+    void restablecerPassword(Long usuarioId, String passwordNueva);
     UsuarioResponseDTO validar(Long id);
     UsuarioResponseDTO rechazar(Long id);
     UsuarioResponseDTO bloquear(Long id);

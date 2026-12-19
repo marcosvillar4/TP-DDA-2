@@ -24,6 +24,10 @@
   --color-slate-800: #1e293b;
   --color-surface: #ffffff;
   --color-sidebar: #16223f;
+  --color-red-text: #d6273c;
+  --color-navy-tint: #e8ebf3;
+  --color-overlay: rgba(15, 23, 42, 0.45);
+  --color-focus-ring: rgba(22, 34, 63, 0.1);
 }
  
 * {
@@ -62,8 +66,69 @@ button {
   --color-slate-600: #b4bfd3;
   --color-slate-700: #cbd5e5;
   --color-slate-800: #e6ebf5;
+
+  --color-red-text: #f2677a;
+  --color-navy-tint: #1c2a4a;
+  --color-overlay: rgba(0, 0, 0, 0.65);
+  --color-focus-ring: rgba(91, 123, 213, 0.35);
 }
 
-:root[data-tema="oscuro"] body {
-  background-color: var(--color-slate-100);
+/* Inputs, selects y textareas sin estilo propio: en oscuro no quedan con el gris por defecto del navegador.
+   Va dentro de :where() para tener especificidad 0 y no pisar los estilos que cada pantalla ya define. */
+:where(:root[data-tema="oscuro"]) :where(
+  input:not([type="checkbox"], [type="radio"], [type="range"], [type="file"], [type="color"], [type="button"], [type="submit"]),
+  select,
+  textarea
+) {
+  background-color: var(--color-slate-50);
+  color: var(--color-slate-800);
+  border-color: var(--color-slate-200);
+}
+
+:where(:root[data-tema="oscuro"]) ::placeholder {
+  color: var(--color-slate-400);
+  opacity: 1;
+}
+
+/* ---------- SweetAlert2 (los popups se montan en <body>, fuera de cualquier pantalla) ---------- */
+:root[data-tema="oscuro"] .swal2-popup {
+  background: var(--color-surface);
+  color: var(--color-slate-800);
+}
+
+:root[data-tema="oscuro"] .swal2-title,
+:root[data-tema="oscuro"] .swal2-html-container {
+  color: var(--color-slate-800);
+}
+
+:root[data-tema="oscuro"] .swal2-input,
+:root[data-tema="oscuro"] .swal2-textarea,
+:root[data-tema="oscuro"] .swal2-select {
+  background: var(--color-slate-50);
+  color: var(--color-slate-800);
+  border-color: var(--color-slate-200);
+}
+
+:root[data-tema="oscuro"] .swal2-validation-message {
+  background: var(--color-slate-50);
+  color: var(--color-slate-700);
+}
+
+:root[data-tema="oscuro"] .swal2-footer {
+  border-top-color: var(--color-slate-200);
+}
+
+/* El tilde de "success" se dibuja tapando el círculo con un fondo blanco. */
+:root[data-tema="oscuro"] .swal2-icon.swal2-success [class^="swal2-success-circular-line"],
+:root[data-tema="oscuro"] .swal2-icon.swal2-success .swal2-success-fix {
+  background: transparent;
+}
+
+/* SweetAlert2 pinta el botón de confirmar con la variable inline --swal2-confirm-button-background-color
+   (en el proyecto se le pasa el navy claro #16223f), que sobre el popup oscuro casi no se ve.
+   Se pisa con !important solo cuando el color es ese navy; los botones rojos (peligro) quedan como están. */
+:root[data-tema="oscuro"] .swal2-confirm[style*="#16223f"] {
+  --swal2-confirm-button-background-color: var(--color-navy) !important;
+  --swal2-action-button-focus-box-shadow: 0 0 0 3px var(--color-focus-ring) !important;
+  background-color: var(--color-navy) !important;
 }

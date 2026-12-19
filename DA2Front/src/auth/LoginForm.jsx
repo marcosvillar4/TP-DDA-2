@@ -1,4 +1,4 @@
-import { Link } from "react-router-dom";
+import { Link, useNavigate  } from "react-router-dom";
 import { useLogin } from "../../hooks/useLogin";
 import { Button } from "./components/Button";
 import { TextField } from "./components/TextField";
@@ -8,6 +8,7 @@ import { Logo } from "./components/Logo";
 import "./styles/LoginForm.css";
  
 export function LoginForm() {
+  const navigate = useNavigate();
   const {
     email,
     setEmail,
@@ -55,7 +56,7 @@ export function LoginForm() {
       </div>
  
       <div className="login-form-link-row">
-        <LinkText onClick={() => {}}>¿Olvidaste tu contraseña?</LinkText>
+        <LinkText onClick={() => navigate("/forgot-password")}>¿Olvidaste tu contraseña?</LinkText> 
       </div>
  
       <Button type="submit" loading={loading}>

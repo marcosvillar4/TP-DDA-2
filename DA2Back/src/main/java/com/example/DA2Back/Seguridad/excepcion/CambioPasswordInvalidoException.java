@@ -10,4 +10,10 @@ public class CambioPasswordInvalidoException extends RuntimeException {
     }
 
     public String getCodigo() { return codigo; }
+
+    /** Enlace o código de recuperación desconocido, vencido o ya usado: mismo mensaje para los tres casos. */
+    public static CambioPasswordInvalidoException enlaceInvalido() {
+        return new CambioPasswordInvalidoException("ENLACE_RESET_INVALIDO",
+                "El enlace o el código es inválido o venció. Solicitá uno nuevo.");
+    }
 }
